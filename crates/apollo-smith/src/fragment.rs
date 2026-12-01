@@ -139,7 +139,7 @@ impl DocumentBuilder<'_> {
     /// selection set for `current_type`. The two types must share at
     /// least one possible object type.
     ///
-    /// See <https://spec.graphql.org/September2025/#sec-Fragment-Spread-Is-Possible>.
+    /// See <https://spec.graphql.org/September2026/#sec-Fragment-Spread-Is-Possible>.
     fn fragment_spread_possible(&self, fragment_type: &Name, current_type: Option<&Name>) -> bool {
         let Some(current) = current_type else {
             return true;

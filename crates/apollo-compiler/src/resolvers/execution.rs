@@ -33,7 +33,7 @@ use crate::Name;
 use crate::Schema;
 use std::sync::OnceLock;
 
-/// <https://spec.graphql.org/September2025/#sec-Normal-and-Serial-Execution>
+/// <https://spec.graphql.org/September2026/#sec-Normal-and-Serial-Execution>
 #[derive(Debug, Copy, Clone)]
 pub(crate) enum ExecutionMode {
     /// Allowed to resolve fields in any order, including in parallel
@@ -44,7 +44,7 @@ pub(crate) enum ExecutionMode {
 
 /// Return in `Err` when an execution error occurred at some non-nullable place
 ///
-/// <https://spec.graphql.org/September2025/#sec-Handling-Execution-Errors>
+/// <https://spec.graphql.org/September2026/#sec-Handling-Execution-Errors>
 pub(crate) struct PropagateNull;
 
 /// Linked-list version of `Vec<PathElement>`, taking advantage of the call stack
@@ -77,8 +77,8 @@ impl<'a, T> Clone for MaybeLazy<'a, T> {
 
 impl<'a, T> Copy for MaybeLazy<'a, T> {}
 
-/// <https://spec.graphql.org/September2025/#CollectFields()> followed by
-/// <https://spec.graphql.org/September2025/#ExecuteCollectedFields()>
+/// <https://spec.graphql.org/September2026/#CollectFields()> followed by
+/// <https://spec.graphql.org/September2026/#ExecuteCollectedFields()>
 ///
 /// `object_value: None` is a special case for top-level of `introspection::partial_execute`
 pub(crate) async fn execute_selection_set<'a>(
@@ -138,7 +138,7 @@ pub(crate) async fn execute_selection_set<'a>(
     Ok(response_map)
 }
 
-/// <https://spec.graphql.org/September2025/#CollectFields()>
+/// <https://spec.graphql.org/September2026/#CollectFields()>
 ///
 /// Returns `Err` when the `if` argument of a `@skip` or `@include` directive
 /// does not coerce to a Boolean, which is an execution error
@@ -210,7 +210,7 @@ fn collect_fields<'a>(
     Ok(())
 }
 
-/// <https://spec.graphql.org/September2025/#DoesFragmentTypeApply()>
+/// <https://spec.graphql.org/September2026/#DoesFragmentTypeApply()>
 fn does_fragment_type_apply(
     schema: &Schema,
     object_type: &ObjectType,
@@ -236,7 +236,7 @@ struct DirectiveError {
 
 /// Whether this selection is excluded by its `@skip` or `@include` directives.
 ///
-/// <https://spec.graphql.org/September2025/#CollectFields()>
+/// <https://spec.graphql.org/September2026/#CollectFields()>
 fn skipped_by_directives(
     selection: &Selection,
     variable_values: &Valid<JsonMap>,
@@ -253,7 +253,7 @@ fn skipped_by_directives(
 /// `if` is a non-null `Boolean!` argument, so a value that does not coerce
 /// to a Boolean is an execution error. That includes a nullable variable
 /// (valid there per the exception for variables with a non-null default value,
-/// <https://spec.graphql.org/September2025/#sec-All-Variable-Usages-Are-Allowed>)
+/// <https://spec.graphql.org/September2026/#sec-All-Variable-Usages-Are-Allowed>)
 /// whose runtime value is null.
 fn eval_if_arg(
     selection: &Selection,
@@ -304,7 +304,7 @@ fn eval_if_arg(
     }
 }
 
-/// <https://spec.graphql.org/September2025/#ExecuteField()>
+/// <https://spec.graphql.org/September2026/#ExecuteField()>
 ///
 /// `object_value: None` is a special case for top-level of `introspection::partial_execute`
 ///
@@ -406,7 +406,7 @@ fn check_schema_introspection_enabled<'a>(
 
 /// Try to insert a propagated null if possible, or keep propagating it.
 ///
-/// <https://spec.graphql.org/September2025/#sec-Handling-Execution-Errors>
+/// <https://spec.graphql.org/September2026/#sec-Handling-Execution-Errors>
 pub(crate) fn try_nullify(
     ty: &Type,
     result: Result<Option<JsonValue>, PropagateNull>,

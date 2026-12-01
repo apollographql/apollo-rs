@@ -182,7 +182,7 @@ fn unescape_string(input: &str) -> String {
                     break;
                 };
 
-                // https://spec.graphql.org/September2025/#EscapedUnicode
+                // https://spec.graphql.org/September2026/#EscapedUnicode
                 let mut unicode = || {
                     let value = if iter.clone().next() == Some('{') {
                         // Variable-width `\u{HexDigits}` escape sequence.
@@ -301,7 +301,7 @@ fn replace_into(input: &str, pattern: &str, replace: &str, output: &mut String) 
 /// indents and newline normalization, this also handles escape sequences (strictly not part of
 /// BlockStringValue in the spec, but more efficient to do it at the same time).
 ///
-/// Spec: https://spec.graphql.org/September2025/#BlockStringValue()
+/// Spec: https://spec.graphql.org/September2026/#BlockStringValue()
 fn unescape_block_string(raw_value: &str) -> String {
     /// Whitespace :: Horizontal Tab (U+0009) Space (U+0020)
     fn is_whitespace(c: char) -> bool {

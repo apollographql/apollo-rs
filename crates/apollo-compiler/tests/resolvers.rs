@@ -134,7 +134,7 @@ fn data(response: &ExecutionResponse) -> JsonValue {
 /// applies, and a field without a default is absent from the coerced map
 /// (not an explicit null).
 ///
-/// <https://spec.graphql.org/September2025/#sec-Input-Objects.Input-Coercion>
+/// <https://spec.graphql.org/September2026/#sec-Input-Objects.Input-Coercion>
 #[test]
 fn input_object_field_with_unprovided_variable_uses_field_default() {
     let response = execute(
@@ -147,7 +147,7 @@ fn input_object_field_with_unprovided_variable_uses_field_default() {
 
 /// ID results are serialized as strings, even when resolved from an integer.
 ///
-/// <https://spec.graphql.org/September2025/#sec-ID.Result-Coercion>
+/// <https://spec.graphql.org/September2026/#sec-ID.Result-Coercion>
 #[test]
 fn numeric_id_result_is_serialized_as_string() {
     let response = execute("{ id }", json!({}));
@@ -159,7 +159,7 @@ fn numeric_id_result_is_serialized_as_string() {
 /// item position: that item becomes null, the remaining items still complete,
 /// and the list itself is preserved.
 ///
-/// <https://spec.graphql.org/September2025/#sec-Handling-Execution-Errors>
+/// <https://spec.graphql.org/September2026/#sec-Handling-Execution-Errors>
 #[test]
 fn nullable_list_item_resolver_error_nullifies_only_that_item() {
     let response = execute("{ nullableItems }", json!({}));
@@ -209,7 +209,7 @@ fn non_null_field_error_cancels_sibling_execution() {
 /// represent a runtime value valid for usage in its position)”,
 /// so execution must substitute the runtime value instead of erroring.
 ///
-/// <https://spec.graphql.org/September2025/#sec-Values-of-Correct-Type>
+/// <https://spec.graphql.org/September2026/#sec-Values-of-Correct-Type>
 #[test]
 fn custom_scalar_argument_substitutes_nested_variables() {
     let response = execute(
@@ -239,7 +239,7 @@ fn custom_scalar_argument_with_missing_nested_variable() {
 ///
 /// A nullable variable is valid there per the variable-usage exception for
 /// variables with a non-null default value:
-/// <https://spec.graphql.org/September2025/#sec-All-Variable-Usages-Are-Allowed>
+/// <https://spec.graphql.org/September2026/#sec-All-Variable-Usages-Are-Allowed>
 #[test]
 fn include_if_null_variable_raises_field_error() {
     let response = execute(
@@ -290,7 +290,7 @@ fn nested_include_if_null_variable_is_handled_at_nearest_field() {
 /// as an IEEE 754 double. Only "a value outside the available precision"
 /// must raise a request error.
 ///
-/// <https://spec.graphql.org/September2025/#sec-Float.Input-Coercion>
+/// <https://spec.graphql.org/September2026/#sec-Float.Input-Coercion>
 #[test]
 fn float_variable_accepts_max_safe_integer_boundary() {
     let schema = Schema::parse_and_validate(SDL, "schema.graphql").unwrap();

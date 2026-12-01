@@ -220,7 +220,7 @@ impl DocumentBuilder<'_> {
     /// parents are distinct object types, the fields must also be the same
     /// field with the same arguments, which only aliases can break.
     ///
-    /// See <https://spec.graphql.org/September2025/#sec-Field-Selection-Merging>.
+    /// See <https://spec.graphql.org/September2026/#sec-Field-Selection-Merging>.
     fn can_merge_into(
         &self,
         selections: &SelectionsByResponseName,

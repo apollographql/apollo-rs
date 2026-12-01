@@ -1,4 +1,4 @@
-//! GraphQL [execution](https://spec.graphql.org/September2025/#sec-Execution)
+//! GraphQL [execution](https://spec.graphql.org/September2026/#sec-Execution)
 //! based on callbacks resolving one field at a time.
 //!
 //! Start with [`Execution::new`],
@@ -26,7 +26,7 @@
 //! Response data is unaffected,
 //! since the enclosing response position is discarded either way.
 //!
-//! [execution error]: https://spec.graphql.org/September2025/#sec-Handling-Execution-Errors
+//! [execution error]: https://spec.graphql.org/September2026/#sec-Handling-Execution-Errors
 //!
 //! # Example
 //!
@@ -105,7 +105,7 @@ pub struct ResolveInfo<'a> {
 }
 
 /// An error returned by [`ObjectValue::resolve_field`] or [`AsyncObjectValue::resolve_field`],
-/// which will become an [execution error](https://spec.graphql.org/September2025/#sec-Errors.Execution-Errors)
+/// which will become an [execution error](https://spec.graphql.org/September2026/#sec-Errors.Execution-Errors)
 /// (a.k.a. execution error) in the GraphQL response,
 /// with path and locations filled in.
 pub struct ExecutionError {
@@ -124,7 +124,7 @@ pub trait ObjectValue {
     /// The resolved value is expected to match the type of the corresponding field definition
     /// in the schema.
     ///
-    /// This is _not_ called for [introspection](https://spec.graphql.org/September2025/#sec-Introspection)
+    /// This is _not_ called for [introspection](https://spec.graphql.org/September2026/#sec-Introspection)
     /// meta-fields `__typename`, `__type`, or `__schema`: those are handled separately.
     ///
     /// A typical implementation might look like:
@@ -163,7 +163,7 @@ pub trait AsyncObjectValue: Send {
     /// The resolved value is expected to match the type of the corresponding field definition
     /// in the schema.
     ///
-    /// This is _not_ called for [introspection](https://spec.graphql.org/September2025/#sec-Introspection)
+    /// This is _not_ called for [introspection](https://spec.graphql.org/September2026/#sec-Introspection)
     /// meta-fields `__typename`, `__type`, or `__schema`: those are handled separately.
     ///
     /// A typical implementation might look like:
@@ -492,13 +492,13 @@ impl<'a> ResolveInfo<'a> {
     /// The field selections being resolved.
     ///
     /// There is always at least one, but there may be more in case of
-    /// [field merging](https://spec.graphql.org/September2025/#sec-Field-Selection-Merging).
+    /// [field merging](https://spec.graphql.org/September2026/#sec-Field-Selection-Merging).
     pub fn field_selections(&self) -> &'a [&'a executable::Field] {
         self.fields
     }
 
     /// The arguments passed to this field, after
-    /// [`CoerceArgumentValues()`](https://spec.graphql.org/September2025/#sec-Coercing-Field-Arguments):
+    /// [`CoerceArgumentValues()`](https://spec.graphql.org/September2026/#sec-Coercing-Field-Arguments):
     /// this matches the argument definitions in the schema.
     pub fn arguments(&self) -> &'a JsonMap {
         self.arguments
