@@ -254,7 +254,7 @@ pub struct SchemaExtension {
 }
 
 /// Type system AST for an `extend directive @foo`
-/// [_DirectiveExtension_](https://spec.graphql.org/draft/#DirectiveExtension).
+/// [_DirectiveExtension_](https://spec.graphql.org/September2026/#DirectiveExtension).
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub struct DirectiveExtension {
     pub name: Name,

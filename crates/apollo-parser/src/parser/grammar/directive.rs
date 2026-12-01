@@ -213,7 +213,7 @@ pub(crate) fn directives(p: &mut Parser, constness: Constness) {
     });
 }
 
-/// See: https://spec.graphql.org/draft/#DirectiveExtension
+/// See: https://spec.graphql.org/September2026/#DirectiveExtension
 ///
 /// *DirectiveExtension*:
 ///     **extend** **directive** **@** Name Directives[Const]

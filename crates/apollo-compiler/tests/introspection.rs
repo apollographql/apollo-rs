@@ -334,7 +334,7 @@ fn built_in_scalars() {
     assert!(schema.types.contains_key("String"));
     assert!(schema.types.contains_key("Boolean"));
 
-    // https://spec.graphql.org/draft/#sec-Scalars.Built-in-Scalars
+    // https://spec.graphql.org/September2026/#sec-Scalars.Built-in-Scalars
     // > When returning the set of types from the `__Schema` introspection type,
     // > all referenced built-in scalars must be included.
     // > If a built-in scalar type is not referenced anywhere in a schema

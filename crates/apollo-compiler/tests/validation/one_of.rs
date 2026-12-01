@@ -7,7 +7,7 @@
 //! Test parity target: graphql-js `ValuesOfCorrectTypeRule-test.ts` (oneOf section)
 //! and `type-system/definition-test.ts` (oneOf section).
 //!
-//! Spec reference: <https://spec.graphql.org/draft/#sec-OneOf-Input-Objects>
+//! Spec reference: <https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects>
 use apollo_compiler::introspection;
 use apollo_compiler::request::coerce_variable_values;
 use apollo_compiler::response::JsonMap;

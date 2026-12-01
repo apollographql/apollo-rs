@@ -1,5 +1,5 @@
 //! Checks input object cycle validation against a direct port of the spec's
-//! [`InputObjectHasUnbreakableCycle()`](https://spec.graphql.org/draft/#InputObjectHasUnbreakableCycle()).
+//! [`InputObjectHasUnbreakableCycle()`](https://spec.graphql.org/September2026/#InputObjectHasUnbreakableCycle()).
 //! The compiler computes the same result with a different algorithm, so this
 //! guards against the two drifting apart.
 
