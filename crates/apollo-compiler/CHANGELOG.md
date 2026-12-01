@@ -22,6 +22,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   work, like overlapping field validation and field lookups in large schemas,
   is about 20% faster.
 
+## Maintenance
+
+- **Convert the CST to the AST from rowan green nodes - [tninesling], [pull/1165]**
+
+  Parsing a document into the AST no longer allocates a rowan cursor for every
+  CST node it visits. On the supergraph benchmark, `ast::Document::parse` is
+  ~22% faster with jemalloc and makes ~43% fewer allocations.
+
+  This uses new apollo-parser APIs, so this release requires the apollo-parser
+  release that adds `GraphQLLanguage` and `cst::StringValue::unescape`. The
+  `apollo-parser` version requirement must be raised to it before publishing.
+
+[pull/1165]: https://github.com/apollographql/apollo-rs/pull/1165
 [pull/1166]: https://github.com/apollographql/apollo-rs/pull/1166
 [tninesling]: https://github.com/tninesling
 

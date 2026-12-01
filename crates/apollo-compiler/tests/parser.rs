@@ -1,5 +1,6 @@
 use apollo_compiler::ast;
 use apollo_compiler::parser::Parser;
+use apollo_parser::cst::CstNode;
 
 #[test]
 fn it_errors_when_selection_set_recursion_limit_exceeded() {
@@ -208,4 +209,48 @@ fn unicode_support_only_expands_accepted_strings() {
             "{still_invalid} must stay invalid"
         );
     }
+}
+
+/// The AST conversion skips CST nodes it does not recognize, on the
+/// assumption that a syntax error explains them. A grammar change could make
+/// it skip valid syntax instead, which would still compile and parse without
+/// errors. Every name in a valid document must survive the round trip
+/// through the AST and back to source.
+#[test]
+fn ast_conversion_keeps_every_name() {
+    fn names(source: &str) -> Vec<String> {
+        let tree = apollo_parser::Parser::new(source).parse();
+        assert_eq!(tree.errors().len(), 0, "syntax errors in {source}");
+        let mut names: Vec<_> = tree
+            .document()
+            .syntax()
+            .descendants()
+            .filter(|node| node.kind() == apollo_parser::SyntaxKind::NAME)
+            .map(|node| node.text().to_string())
+            .collect();
+        names.sort();
+        names
+    }
+
+    let dirs = ["test_data/ok", "test_data/serializer/ok"];
+    let mut checked = 0;
+    for dir in dirs {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
+        for entry in std::fs::read_dir(&dir).expect("read test data dir") {
+            let path = entry.expect("read dir entry").path();
+            if path.extension().is_none_or(|ext| ext != "graphql") {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).expect("read test file");
+            let document = ast::Document::parse(&source, &path).expect("valid document");
+            assert_eq!(
+                names(&document.to_string()),
+                names(&source),
+                "names differ after converting {}",
+                path.display()
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 100, "only checked {checked} documents");
 }
