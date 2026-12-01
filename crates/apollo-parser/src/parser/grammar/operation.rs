@@ -9,7 +9,7 @@ use crate::SyntaxKind;
 use crate::TokenKind;
 use crate::T;
 
-/// See: https://spec.graphql.org/September2025/#OperationDefinition
+/// See: https://spec.graphql.org/September2026/#OperationDefinition
 ///
 /// *OperationDefinition*:
 ///    Description? OperationType Name? VariablesDefinition? Directives? SelectionSet
@@ -59,7 +59,7 @@ pub(crate) fn operation_definition(p: &mut Parser) {
     }
 }
 
-/// See: https://spec.graphql.org/September2025/#OperationType
+/// See: https://spec.graphql.org/September2026/#OperationType
 ///
 /// *OperationType*: one of
 ///    **query**    **mutation**    **subscription**

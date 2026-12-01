@@ -49,7 +49,7 @@ pub(crate) fn coerce_variable_values(
             )?;
             coerced_values.insert(key.clone(), value);
         } else if let Some(default) = &variable_def.default_value {
-            // https://spec.graphql.org/September2025/#sec-Coercing-Variable-Values
+            // https://spec.graphql.org/September2026/#sec-Coercing-Variable-Values
             // > Let coercedDefaultValue be the result of coercing defaultValue
             // > according to the input coercion rules of variableType.
             let value = coerce_default_value(
@@ -106,7 +106,7 @@ fn coerce_variable_value(
     }
     let ty_name = match ty {
         Type::List(inner) | Type::NonNullList(inner) => {
-            // https://spec.graphql.org/September2025/#sec-List.Input-Coercion
+            // https://spec.graphql.org/September2026/#sec-List.Input-Coercion
             return value
                 .as_array()
                 .map(Vec::as_slice)
@@ -133,7 +133,7 @@ fn coerce_variable_value(
         }
         ExtendedType::Scalar(_) => match ty_name.as_str() {
             "Int" => {
-                // https://spec.graphql.org/September2025/#sec-Int.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-Int.Input-Coercion
                 if value
                     .as_i64()
                     .is_some_and(|value| i32::try_from(value).is_ok())
@@ -142,7 +142,7 @@ fn coerce_variable_value(
                 }
             }
             "Float" => {
-                // https://spec.graphql.org/September2025/#sec-Float.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-Float.Input-Coercion
                 if value.is_f64()
                     || value
                         .as_f64()
@@ -152,19 +152,19 @@ fn coerce_variable_value(
                 }
             }
             "String" => {
-                // https://spec.graphql.org/September2025/#sec-String.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-String.Input-Coercion
                 if value.is_string() {
                     return Ok(value.clone());
                 }
             }
             "Boolean" => {
-                // https://spec.graphql.org/September2025/#sec-Boolean.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-Boolean.Input-Coercion
                 if value.is_boolean() {
                     return Ok(value.clone());
                 }
             }
             "ID" => {
-                // https://spec.graphql.org/September2025/#sec-ID.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-ID.Input-Coercion
                 if value.is_string() || value.is_i64() {
                     return Ok(value.clone());
                 }
@@ -176,7 +176,7 @@ fn coerce_variable_value(
             }
         },
         ExtendedType::Enum(ty_def) => {
-            // https://spec.graphql.org/September2025/#sec-Enums.Input-Coercion
+            // https://spec.graphql.org/September2026/#sec-Enums.Input-Coercion
             if let Some(str) = value.as_str() {
                 if ty_def.values.keys().any(|value_name| value_name == str) {
                     return Ok(value.clone());
@@ -184,7 +184,7 @@ fn coerce_variable_value(
             }
         }
         ExtendedType::InputObject(ty_def) => {
-            // https://spec.graphql.org/September2025/#sec-Input-Objects.Input-Coercion
+            // https://spec.graphql.org/September2026/#sec-Input-Objects.Input-Coercion
             if let Some(object) = value.as_object() {
                 if let Some(key) = object
                     .keys()
@@ -200,7 +200,7 @@ fn coerce_variable_value(
                 }
                 // @oneOf pre-coercion: the provided value must contain exactly one
                 // entry and that entry must not be null.
-                // https://spec.graphql.org/September2025/#sec-OneOf-Input-Objects.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects.Input-Coercion
                 if ty_def.is_one_of() {
                     let provided_count = object
                         .keys()
@@ -256,7 +256,7 @@ fn coerce_variable_value(
                 }
                 // @oneOf post-coercion: the resulting coerced map must contain
                 // exactly one entry whose value is not null.
-                // https://spec.graphql.org/September2025/#sec-OneOf-Input-Objects.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects.Input-Coercion
                 if ty_def.is_one_of() {
                     let non_null_count = object.iter().filter(|(_, v)| !v.is_null()).count();
                     if non_null_count != 1 {
@@ -364,7 +364,7 @@ fn graphql_literal_to_json(
     }
 }
 
-/// <https://spec.graphql.org/September2025/#sec-Coercing-Field-Arguments>
+/// <https://spec.graphql.org/September2026/#sec-Coercing-Field-Arguments>
 pub(crate) fn coerce_argument_values(
     ctx: &mut ExecutionContext<'_>,
     path: LinkedPath<'_>,
@@ -411,7 +411,7 @@ pub(crate) fn coerce_argument_values(
             }
         }
         if let Some(default) = &arg_def.default_value {
-            // https://spec.graphql.org/September2025/#sec-Coercing-Field-Arguments
+            // https://spec.graphql.org/September2026/#sec-Coercing-Field-Arguments
             // > Let coercedDefaultValue be the result of coercing defaultValue
             // > according to the input coercion rules of argumentType.
             // > Any request error raised as a result of input coercion during
@@ -490,7 +490,7 @@ fn coerce_argument_value(
     }
     let ty_name = match ty {
         Type::List(inner_ty) | Type::NonNullList(inner_ty) => {
-            // https://spec.graphql.org/September2025/#sec-List.Input-Coercion
+            // https://spec.graphql.org/September2026/#sec-List.Input-Coercion
             return value
                 .as_list()
                 // If not an array, treat the value as an array of size one:
@@ -513,7 +513,7 @@ fn coerce_argument_value(
     };
     match ty_def {
         ExtendedType::InputObject(ty_def) => {
-            // https://spec.graphql.org/September2025/#sec-Input-Objects.Input-Coercion
+            // https://spec.graphql.org/September2026/#sec-Input-Objects.Input-Coercion
             if let Some(object) = value.as_object() {
                 if let Some((key, _value)) = object
                     .iter()
@@ -529,7 +529,7 @@ fn coerce_argument_value(
                 }
                 // @oneOf pre-coercion: the provided value must contain exactly one
                 // entry and that entry must not be null.
-                // https://spec.graphql.org/September2025/#sec-OneOf-Input-Objects.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects.Input-Coercion
                 if ty_def.is_one_of() {
                     let provided_count = object
                         .iter()
@@ -569,7 +569,7 @@ fn coerce_argument_value(
                     // A field whose value is a variable with no runtime value
                     // behaves as if the field was not provided at all:
                     // fall back to the field’s default value, or omit the entry.
-                    // https://spec.graphql.org/September2025/#sec-Input-Objects.Input-Coercion
+                    // https://spec.graphql.org/September2026/#sec-Input-Objects.Input-Coercion
                     let provided_value = object.get(field_name).copied().filter(|value| {
                         value
                             .as_variable()
@@ -613,7 +613,7 @@ fn coerce_argument_value(
                 }
                 // @oneOf post-coercion: the resulting coerced map must contain
                 // exactly one entry whose value is not null.
-                // https://spec.graphql.org/September2025/#sec-OneOf-Input-Objects.Input-Coercion
+                // https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects.Input-Coercion
                 if ty_def.is_one_of() {
                     let non_null_count =
                         coerced_object.iter().filter(|(_, v)| !v.is_null()).count();
@@ -789,7 +789,7 @@ mod tests {
 
     // -----------------------------------------------------------------------
     // @oneOf runtime coercion tests
-    // https://spec.graphql.org/September2025/#sec-OneOf-Input-Objects
+    // https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects
     // -----------------------------------------------------------------------
 
     fn one_of_schema_and_doc() -> (Valid<Schema>, Valid<ExecutableDocument>) {

@@ -3,7 +3,7 @@
 //!
 //! Schema coordinates uniquely point to an item defined in a schema.
 //!
-//! [schema coordinates]: https://spec.graphql.org/September2025/#sec-Schema-Coordinates
+//! [schema coordinates]: https://spec.graphql.org/September2026/#sec-Schema-Coordinates
 
 use crate::schema::DirectiveDefinition;
 use crate::schema::EnumValueDefinition;

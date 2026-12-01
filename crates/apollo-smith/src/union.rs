@@ -42,7 +42,7 @@ impl DocumentBuilder<'_> {
         // other unions, interfaces, enums, and input objects are all
         // invalid as members.
         //
-        // See <https://spec.graphql.org/September2025/#sec-Unions>.
+        // See <https://spec.graphql.org/September2026/#sec-Unions>.
         let existing_members = self.union_members(&name);
         let object_types: Vec<_> = self
             .list_existing_object_types()

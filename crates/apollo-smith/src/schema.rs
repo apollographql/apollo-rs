@@ -20,7 +20,7 @@ impl DocumentBuilder<'_> {
         // when no operations reference it. Mutation and subscription are
         // optional.
         //
-        // See <https://spec.graphql.org/September2025/#sec-Root-Operation-Types>.
+        // See <https://spec.graphql.org/September2026/#sec-Root-Operation-Types>.
         let query = Some(self.u.choose(&named_types)?.clone());
 
         // Ensure we choose a different type for other roots
