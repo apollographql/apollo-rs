@@ -18,6 +18,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Documentation -->
 # [x.x.x] (unreleased) - 2026-mm-dd
 
+## Features
+
+- **Expose `GraphQLLanguage` and `cst::StringValue::unescape` - [tninesling], [pull/1165]**
+
+  `GraphQLLanguage` is the `rowan::Language` implementation for the CST. With
+  it, code that walks rowan green nodes can convert raw node kinds to
+  `SyntaxKind`. `cst::StringValue::unescape` returns the value of a string
+  token from its source text, so such code can read string values without a
+  `StringValue` node. apollo-compiler uses both to convert the CST to its AST.
+
+[pull/1165]: https://github.com/apollographql/apollo-rs/pull/1165
+
 ## Fixes
 
 - **Fix panics on invalid field sets, types, and documents - [tninesling], [pull/1161]**
