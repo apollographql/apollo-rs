@@ -328,6 +328,7 @@ mod valid_values {
 
 mod invalid_string_values {
     use super::expect_errors;
+    use super::expect_valid;
     use expect_test::expect;
 
     #[test]
@@ -416,7 +417,7 @@ mod invalid_string_values {
 
     #[test]
     fn unquoted_into_string() {
-        expect_errors(
+        expect_valid(
             "
         {
           complicatedArgs {
@@ -424,21 +425,6 @@ mod invalid_string_values {
           }
         }
       ",
-            expect![[r#"
-                Error: expected value of type String, found an enum
-                    ╭─[ query.graphql:3:31 ]
-                    │
-                  3 │     stringArgField(stringArg: BAR)
-                    │                               ─┬─  
-                    │                                ╰─── provided value is an enum
-                    │
-                    ├─[ schema.graphql:80:29 ]
-                    │
-                 80 │   stringArgField(stringArg: String): String
-                    │                             ───┬──  
-                    │                                ╰──── expected type declared here as String
-                ────╯
-            "#]],
         );
     }
 }

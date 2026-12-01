@@ -37,19 +37,6 @@ Error: expected value of type String, found a boolean
     │                             ───┬──  
     │                                ╰──── expected type declared here as String
 ────╯
-Error: expected value of type String, found an enum
-    ╭─[ 0102_invalid_string_values.graphql:89:31 ]
-    │
- 89 │     stringArgField(stringArg: BAR)
-    │                               ─┬─  
-    │                                ╰─── provided value is an enum
-    │
-    ├─[ 0102_invalid_string_values.graphql:89:31 ]
-    │
-  8 │   stringArgField(stringArg: String): String
-    │                             ───┬──  
-    │                                ╰──── expected type declared here as String
-────╯
 Error: expected value of type Int, found a string
     ╭─[ 0102_invalid_string_values.graphql:95:25 ]
     │

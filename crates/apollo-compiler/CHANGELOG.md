@@ -21,6 +21,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Fixes
 
+- **Judge a value by its definition**
+
+  Value checking matched the written token first, so a name was always an enum
+  and quotes were always a string. It now matches the declared type first.
+  `stringArg: BAR` and `@hasInverse(field: posts)` are valid when that argument
+  is defined as `String`. A name is still an enum value when the definition is
+  an enum, and an integer is still rejected for a `String` argument.
+
 - **Show schema labels in errors from building executable documents and field sets - [Pajn], [pull/1158]**
 
   Errors from building an executable document or field set can point into the

@@ -36,6 +36,27 @@ fn find_definitions_with_directive() {
 }
 
 #[test]
+fn name_matches_string_definition() {
+    let schema = r#"
+        directive @hasInverse(field: String!) on FIELD_DEFINITION
+
+        type Query {
+          post: Post
+        }
+
+        type Person {
+          posts: [Post]
+        }
+
+        type Post {
+          author: Person @hasInverse(field: posts)
+        }
+    "#;
+
+    Schema::parse_and_validate(schema, "schema.graphql").unwrap();
+}
+
+#[test]
 fn test_schema_reserialize() {
     let input = r#"
         extend type Query {
