@@ -973,4 +973,29 @@ type Query {
             large.as_secs_f64() / small.as_secs_f64()
         );
     }
+
+    #[test]
+    fn form_feed_is_not_whitespace() {
+        // GraphQL whitespace is narrower than ASCII whitespace, so the fast
+        // whitespace skip must stop at a form feed.
+        let (tokens, errors) = Lexer::new(" \u{0C} a").lex();
+        assert_eq!(
+            errors,
+            &[Error::with_loc(
+                "Unexpected character \"\u{0C}\"",
+                "\u{0C}".to_string(),
+                1
+            )]
+        );
+        let kinds: Vec<_> = tokens.iter().map(|t| t.kind()).collect();
+        assert_eq!(
+            kinds,
+            [
+                TokenKind::Whitespace,
+                TokenKind::Whitespace,
+                TokenKind::Name,
+                TokenKind::Eof
+            ]
+        );
+    }
 }

@@ -38,24 +38,26 @@ impl<'a> Cursor<'a> {
         Some((pos, c))
     }
 
-    /// Skips ahead so the next character read is at `pos`. `pos` must be a
-    /// char boundary at or after the current read position. Does nothing
-    /// while a character is pending, since that character sits before the
-    /// read position and would otherwise be dropped.
-    fn skip_to(&mut self, pos: usize) {
+    /// Skips `len` bytes past the current read position, which must land on a
+    /// char boundary. Does nothing while a character is pending, since that
+    /// character sits before the read position and would otherwise be dropped.
+    fn skip(&mut self, len: usize) {
         if self.pending.is_some() {
             return;
         }
-        debug_assert!(pos >= self.next && self.source.is_char_boundary(pos));
+        let pos = self.next + len;
+        debug_assert!(self.source.is_char_boundary(pos));
         self.next = pos;
     }
 
     fn skip_while(&mut self, pred: impl Fn(u8) -> bool) {
         let rest = &self.source.as_bytes()[self.next..];
         let len = rest.iter().position(|&b| !pred(b)).unwrap_or(rest.len());
-        self.skip_to(self.next + len);
+        self.skip(len);
     }
 
+    /// Skips the rest of a name. The caller has already read the first
+    /// character, so this only skips name-continue characters after it.
     pub(crate) fn skip_name_continue(&mut self) {
         self.skip_while(|b| b.is_ascii_alphanumeric() || b == b'_');
     }
@@ -69,7 +71,7 @@ impl<'a> Cursor<'a> {
     pub(crate) fn skip_comment_body(&mut self) {
         let rest = &self.source.as_bytes()[self.next..];
         let len = memchr::memchr2(b'\n', b'\r', rest).unwrap_or(rest.len());
-        self.skip_to(self.next + len);
+        self.skip(len);
     }
 
     /// Skips string content that needs no special handling, stopping before a
@@ -92,13 +94,13 @@ impl<'a> Cursor<'a> {
             }
             start = end;
         };
-        self.skip_to(self.next + len);
+        self.skip(len);
     }
 
     pub(crate) fn skip_block_string_body(&mut self) {
         let rest = &self.source.as_bytes()[self.next..];
         let len = memchr::memchr2(b'"', b'\\', rest).unwrap_or(rest.len());
-        self.skip_to(self.next + len);
+        self.skip(len);
     }
 
     /// Current place (index) in the cursor.
