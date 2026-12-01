@@ -175,7 +175,7 @@ fn invalid_one_of_non_null_field_with_default() {
 
 // ---------------------------------------------------------------------------
 // Schema-level validation — circular references through @oneOf
-// https://spec.graphql.org/September2025/#sec-Input-Objects.Circular-References
+// https://spec.graphql.org/September2026/#sec-Input-Objects.Circular-References
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -746,7 +746,7 @@ fn extending_oneof_type_with_default_value_is_invalid() {
 #[test]
 fn adding_oneof_via_extension_is_invalid() {
     // The @oneOf directive must not be provided by an input object type extension.
-    // https://spec.graphql.org/September2025/#sec-Input-Object-Extensions
+    // https://spec.graphql.org/September2026/#sec-Input-Object-Extensions
     let errors = Schema::parse_and_validate(
         r#"
         type Query { f: String }

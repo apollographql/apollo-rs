@@ -473,7 +473,7 @@ fn mixed() {
     .assert_eq(&response);
 }
 
-/// https://spec.graphql.org/September2025/#sec-ID
+/// https://spec.graphql.org/September2026/#sec-ID
 /// > While it is often numeric, it must always serialize as a String.
 #[test]
 fn numeric_id_serializes_as_string() {

@@ -1,4 +1,4 @@
-//! Supporting APIs for [GraphQL validation](https://spec.graphql.org/September2025/#sec-Validation)
+//! Supporting APIs for [GraphQL validation](https://spec.graphql.org/September2026/#sec-Validation)
 //! and other kinds of errors.
 
 pub(crate) mod argument;
@@ -45,7 +45,7 @@ use std::sync::Arc;
 use std::sync::OnceLock;
 
 /// Wraps a [`Schema`] or [`ExecutableDocument`] to mark it
-/// as [valid](https://spec.graphql.org/September2025/#sec-Validation).
+/// as [valid](https://spec.graphql.org/September2026/#sec-Validation).
 ///
 /// This is obtained either by running validation with one of:
 ///

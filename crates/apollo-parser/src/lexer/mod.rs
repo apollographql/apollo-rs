@@ -312,7 +312,7 @@ impl<'a> Cursor<'a> {
                             continue;
                         }
 
-                        // https://spec.graphql.org/September2025/#EscapedUnicode
+                        // https://spec.graphql.org/September2026/#EscapedUnicode
                         // A leading surrogate escape must be immediately followed by a
                         // trailing surrogate escape; together they encode one code point.
                         // Lone surrogate escapes are a lexing error.
@@ -733,22 +733,22 @@ impl<'a> Cursor<'a> {
 }
 
 /// Ignored tokens other than comments and commas are assimilated to whitespace
-/// <https://spec.graphql.org/September2025/#Ignored>
+/// <https://spec.graphql.org/September2026/#Ignored>
 fn is_whitespace_assimilated(c: char) -> bool {
     matches!(
         c,
-        // https://spec.graphql.org/September2025/#Whitespace
+        // https://spec.graphql.org/September2026/#Whitespace
         '\u{0009}'   // \t
         | '\u{0020}' // space
-        // https://spec.graphql.org/September2025/#LineTerminator
+        // https://spec.graphql.org/September2026/#LineTerminator
         | '\u{000A}' // \n
         | '\u{000D}' // \r
-        // https://spec.graphql.org/September2025/#UnicodeBOM
+        // https://spec.graphql.org/September2026/#UnicodeBOM
         | '\u{FEFF}' // Unicode BOM (Byte Order Mark)
     )
 }
 
-/// <https://spec.graphql.org/September2025/#NameContinue>
+/// <https://spec.graphql.org/September2026/#NameContinue>
 fn is_name_continue(c: char) -> bool {
     matches!(c, 'a'..='z' | 'A'..='Z' | '0'..='9' | '_')
 }

@@ -38,7 +38,7 @@
 //! If there is no mutation needed between parsing and validation,
 //! [`ExecutableDocument::parse_and_validate`] does both in one step.
 //!
-//! [Validation]: https://spec.graphql.org/September2025/#sec-Validation
+//! [Validation]: https://spec.graphql.org/September2026/#sec-Validation
 //!
 //! ## Serialization
 //!
@@ -122,7 +122,7 @@ pub struct FieldSet {
     pub selection_set: SelectionSet,
 }
 
-/// An [_OperationDefinition_](https://spec.graphql.org/September2025/#OperationDefinition)
+/// An [_OperationDefinition_](https://spec.graphql.org/September2026/#OperationDefinition)
 /// annotated with type information.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Operation {
@@ -134,7 +134,7 @@ pub struct Operation {
     pub selection_set: SelectionSet,
 }
 
-/// A [_FragmentDefinition_](https://spec.graphql.org/September2025/#FragmentDefinition)
+/// A [_FragmentDefinition_](https://spec.graphql.org/September2026/#FragmentDefinition)
 /// annotated with type information.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fragment {
@@ -144,7 +144,7 @@ pub struct Fragment {
     pub selection_set: SelectionSet,
 }
 
-/// A [_SelectionSet_](https://spec.graphql.org/September2025/#SelectionSet)
+/// A [_SelectionSet_](https://spec.graphql.org/September2026/#SelectionSet)
 /// annotated with type information.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SelectionSet {
@@ -152,7 +152,7 @@ pub struct SelectionSet {
     pub selections: Vec<Selection>,
 }
 
-/// A [_Selection_](https://spec.graphql.org/September2025/#Selection)
+/// A [_Selection_](https://spec.graphql.org/September2026/#Selection)
 /// annotated with type information.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Selection {
@@ -161,7 +161,7 @@ pub enum Selection {
     InlineFragment(Node<InlineFragment>),
 }
 
-/// A [_Field_](https://spec.graphql.org/September2025/#Field) selection,
+/// A [_Field_](https://spec.graphql.org/September2026/#Field) selection,
 /// linked to the corresponding field definition in the schema.
 #[derive(Debug, Clone, Eq)]
 pub struct Field {
@@ -198,7 +198,7 @@ impl std::hash::Hash for Field {
     }
 }
 
-/// A [_FragmentSpread_](https://spec.graphql.org/September2025/#FragmentSpread)
+/// A [_FragmentSpread_](https://spec.graphql.org/September2026/#FragmentSpread)
 /// annotated with type information.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FragmentSpread {
@@ -206,7 +206,7 @@ pub struct FragmentSpread {
     pub directives: DirectiveList,
 }
 
-/// A [_InlineFragment_](https://spec.graphql.org/September2025/#InlineFragment)
+/// A [_InlineFragment_](https://spec.graphql.org/September2026/#InlineFragment)
 /// annotated with type information.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InlineFragment {
@@ -506,7 +506,7 @@ impl OperationMap {
 
     /// Return the relevant operation for a request, or a request error
     ///
-    /// This is the [_GetOperation()_](https://spec.graphql.org/September2025/#GetOperation())
+    /// This is the [_GetOperation()_](https://spec.graphql.org/September2026/#GetOperation())
     /// algorithm in the _Executing Requests_ section of the specification.
     ///
     /// A GraphQL request comes with a document (which may contain multiple operations)
@@ -630,7 +630,7 @@ impl Operation {
     /// or point to the same field definition.
     /// Named fragments however are only traversed once even if spread multiple times.
     ///
-    /// [field merging]: https://spec.graphql.org/September2025/#sec-Field-Selection-Merging
+    /// [field merging]: https://spec.graphql.org/September2026/#sec-Field-Selection-Merging
     pub fn root_fields<'doc>(
         &'doc self,
         document: &'doc ExecutableDocument,
@@ -649,7 +649,7 @@ impl Operation {
     /// or point to the same field definition.
     /// Named fragments however are only traversed once even if spread multiple times.
     ///
-    /// [field merging]: https://spec.graphql.org/September2025/#sec-Field-Selection-Merging
+    /// [field merging]: https://spec.graphql.org/September2026/#sec-Field-Selection-Merging
     pub fn all_fields<'doc>(
         &'doc self,
         document: &'doc ExecutableDocument,
@@ -737,7 +737,7 @@ impl SelectionSet {
     /// or point to the same field definition.
     /// Named fragments however are only traversed once even if spread multiple times.
     ///
-    /// [field merging]: https://spec.graphql.org/September2025/#sec-Field-Selection-Merging
+    /// [field merging]: https://spec.graphql.org/September2026/#sec-Field-Selection-Merging
     pub fn root_fields<'doc>(
         &'doc self,
         document: &'doc ExecutableDocument,
@@ -788,7 +788,7 @@ impl SelectionSet {
     /// or point to the same field definition.
     /// Named fragments however are only traversed once even if spread multiple times.
     ///
-    /// [field merging]: https://spec.graphql.org/September2025/#sec-Field-Selection-Merging
+    /// [field merging]: https://spec.graphql.org/September2026/#sec-Field-Selection-Merging
     pub fn all_fields<'doc>(
         &'doc self,
         document: &'doc ExecutableDocument,

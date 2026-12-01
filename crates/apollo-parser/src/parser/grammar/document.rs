@@ -14,7 +14,7 @@ use crate::SyntaxKind;
 use crate::TokenKind;
 use std::ops::ControlFlow;
 
-/// See: https://spec.graphql.org/September2025/#Document
+/// See: https://spec.graphql.org/September2026/#Document
 ///
 /// *Document*
 ///     Definition*

@@ -6,7 +6,7 @@ use crate::TokenKind;
 use crate::S;
 use crate::T;
 
-/// See: https://spec.graphql.org/September2025/#InputValueDefinition
+/// See: https://spec.graphql.org/September2026/#InputValueDefinition
 ///
 /// *Type*:
 ///     NamedType
@@ -88,7 +88,7 @@ fn parse<'a>(p: &mut Parser<'a>) -> Result<(), Option<Token<'a>>> {
     Ok(())
 }
 
-/// See: https://spec.graphql.org/September2025/#NamedType
+/// See: https://spec.graphql.org/September2026/#NamedType
 ///
 /// *NamedType*:
 ///     Name
