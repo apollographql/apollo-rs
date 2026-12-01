@@ -126,28 +126,24 @@ impl<'a> Green<'a> {
     }
 }
 
+// The generated enums track the grammar, so a new type or value kind is
+// found here without updating a hand-written list.
 fn is_type(kind: K) -> bool {
-    matches!(kind, K::NAMED_TYPE | K::LIST_TYPE | K::NON_NULL_TYPE)
+    cst::Type::can_cast(kind)
 }
 
 fn is_value(kind: K) -> bool {
-    matches!(
-        kind,
-        K::VARIABLE
-            | K::STRING_VALUE
-            | K::FLOAT_VALUE
-            | K::INT_VALUE
-            | K::BOOLEAN_VALUE
-            | K::NULL_VALUE
-            | K::ENUM_VALUE
-            | K::LIST_VALUE
-            | K::OBJECT_VALUE
-    )
+    cst::Value::can_cast(kind)
 }
 
 /// Conversion functions return `None` for nodes with syntax errors. Those
 /// nodes are silently skipped, as they have corresponding parse errors in
 /// `SyntaxTree::errors`.
+///
+/// The node kinds matched here are not checked against the grammar at
+/// compile time. A grammar change that adds or renames a kind would make
+/// valid syntax disappear from the AST, so `ast_conversion_keeps_every_name`
+/// checks that names in valid documents survive conversion.
 #[derive(Clone, Copy)]
 struct Cx {
     file_id: FileId,
