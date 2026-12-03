@@ -93,7 +93,7 @@ The parser for the scalar is built something like this:
 ```rust
 // grammar/scalar.rs
 
-/// See: https://spec.graphql.org/October2021/#ScalarTypeDefinition
+/// See: https://spec.graphql.org/September2026/#ScalarTypeDefinition
 ///
 /// ScalarTypeDefinition =
 ///   Description? 'scalar' Name Directives?

@@ -10,7 +10,7 @@ use crate::S;
 use crate::T;
 use std::ops::ControlFlow;
 
-/// See: https://spec.graphql.org/September2025/#DirectiveDefinition
+/// See: https://spec.graphql.org/September2026/#DirectiveDefinition
 ///
 /// *DirectiveDefinition*:
 ///     Description? **directive @** Name ArgumentsDefinition? **repeatable**? **on** DirectiveLocations
@@ -74,7 +74,7 @@ pub(crate) fn directive_definition(p: &mut Parser) {
     }
 }
 
-/// https://spec.graphql.org/September2025/#DirectiveLocation
+/// https://spec.graphql.org/September2026/#DirectiveLocation
 ///
 /// *DirectiveLocation*:
 ///     *ExecutableDirectiveLocation*
@@ -178,7 +178,7 @@ fn directive_location(p: &mut Parser) {
     }
 }
 
-/// See: https://spec.graphql.org/September2025/#DirectiveLocations
+/// See: https://spec.graphql.org/September2026/#DirectiveLocations
 ///
 /// *DirectiveLocations*:
 ///     DirectiveLocations **|** DirectiveLocation
@@ -187,7 +187,7 @@ pub(crate) fn directive_locations(p: &mut Parser) {
     p.parse_separated_list(T![|], S![|], directive_location);
 }
 
-/// See: https://spec.graphql.org/September2025/#Directive
+/// See: https://spec.graphql.org/September2026/#Directive
 ///
 /// *Directive[Const]*:
 ///     **@** Name Arguments[?Const]?
@@ -202,7 +202,7 @@ pub(crate) fn directive(p: &mut Parser, constness: Constness) {
     }
 }
 
-/// See: https://spec.graphql.org/September2025/#Directives
+/// See: https://spec.graphql.org/September2026/#Directives
 ///
 /// *Directives[Const]*:
 ///     Directive[?Const]*
@@ -213,7 +213,7 @@ pub(crate) fn directives(p: &mut Parser, constness: Constness) {
     });
 }
 
-/// See: https://spec.graphql.org/draft/#DirectiveExtension
+/// See: https://spec.graphql.org/September2026/#DirectiveExtension
 ///
 /// *DirectiveExtension*:
 ///     **extend** **directive** **@** Name Directives[Const]

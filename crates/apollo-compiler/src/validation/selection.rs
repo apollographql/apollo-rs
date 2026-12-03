@@ -480,7 +480,7 @@ impl<'alloc, 'doc> MergedFieldSet<'alloc, 'doc> {
 const FIELD_DEPTH_LIMIT: usize = 128;
 
 /// Implements the `FieldsInSetCanMerge()` validation.
-/// https://spec.graphql.org/September2025/#sec-Field-Selection-Merging
+/// https://spec.graphql.org/September2026/#sec-Field-Selection-Merging
 ///
 /// This uses the [validation algorithm described by XING][0] ([archived][1]), which
 /// scales much better with larger selection sets that may have many overlapping fields,

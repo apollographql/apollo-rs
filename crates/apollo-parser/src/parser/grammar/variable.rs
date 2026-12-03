@@ -11,7 +11,7 @@ use crate::S;
 use crate::T;
 use std::ops::ControlFlow;
 
-/// See: https://spec.graphql.org/September2025/#VariablesDefinition
+/// See: https://spec.graphql.org/September2026/#VariablesDefinition
 ///
 /// *VariablesDefinition*:
 ///     **(** VariableDefinition* **)**
@@ -35,7 +35,7 @@ pub(crate) fn variables_definition(p: &mut Parser) {
     p.expect(T![')'], S![')']);
 }
 
-/// See: https://spec.graphql.org/September2025/#VariableDefinition
+/// See: https://spec.graphql.org/September2026/#VariableDefinition
 ///
 /// *VariableDefinition*:
 ///     Description? Variable **:** Type DefaultValue? Directives[Const]?
@@ -66,7 +66,7 @@ pub(crate) fn variable_definition(p: &mut Parser) {
     }
 }
 
-/// See: https://spec.graphql.org/September2025/#Variable
+/// See: https://spec.graphql.org/September2026/#Variable
 ///
 /// *Variable*:
 ///     **$** Name

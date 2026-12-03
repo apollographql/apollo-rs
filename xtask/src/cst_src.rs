@@ -68,7 +68,7 @@ pub(crate) const KINDS_SRC: KindsSrc = KindsSrc {
     literals: &["INT", "FLOAT", "STRING"],
     tokens: &["IDENT", "WHITESPACE", "COMMENT", "ERROR"],
     // These are all the "DOCUMENT" items defined in the GraphQL spec --
-    // https://spec.graphql.org/September2025/#sec-Document-Syntax,
+    // https://spec.graphql.org/September2026/#sec-Document-Syntax,
     // as well as items listed in the ungrammar file in the root directory.
     nodes: &[
         "NAME",

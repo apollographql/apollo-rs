@@ -167,7 +167,7 @@ pub(crate) fn validate_input_object_definition(
     }
 
     // @oneOf must not be provided by an input object type extension.
-    // https://spec.graphql.org/September2025/#sec-Input-Object-Extensions
+    // https://spec.graphql.org/September2026/#sec-Input-Object-Extensions
     for directive in &input_object.directives.0 {
         if directive.name == "oneOf" {
             if let Some(ext_id) = directive.extension_id() {
@@ -183,7 +183,7 @@ pub(crate) fn validate_input_object_definition(
     }
 
     // @oneOf input objects: all fields must be nullable and must not have default values.
-    // https://spec.graphql.org/September2025/#sec-OneOf-Input-Objects
+    // https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects
     if input_object.is_one_of() {
         for (field_name, field) in &input_object.fields {
             if field.ty.is_non_null() {
@@ -228,7 +228,7 @@ pub(crate) fn validate_input_object_definition(
     );
 
     // validate there is at least one input value on the input object type
-    // https://spec.graphql.org/September2025/#sec-Input-Objects.Type-Validation
+    // https://spec.graphql.org/September2026/#sec-Input-Objects.Type-Validation
     if input_object.fields.is_empty() {
         diagnostics.push(
             input_object.location(),
@@ -303,7 +303,7 @@ pub(crate) fn validate_input_value_definitions(
             directive_location,
             Default::default(), // No variables in an input value definition
         );
-        // https://spec.graphql.org/September2025/#sec--deprecated
+        // https://spec.graphql.org/September2026/#sec--deprecated
         // > The @deprecated directive must not appear on required (non-null
         // > without a default) arguments or input object field definitions.
         if input_value.ty.is_non_null() && input_value.default_value.is_none() {

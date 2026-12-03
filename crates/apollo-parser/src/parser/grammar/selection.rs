@@ -7,7 +7,7 @@ use crate::S;
 use crate::T;
 use std::ops::ControlFlow;
 
-/// See: https://spec.graphql.org/September2025/#SelectionSet
+/// See: https://spec.graphql.org/September2026/#SelectionSet
 ///
 /// *SelectionSet*:
 ///     **{** Selection* **}**
@@ -53,7 +53,7 @@ pub(crate) fn field_set(p: &mut Parser) {
     }
 }
 
-/// See: https://spec.graphql.org/September2025/#Selection
+/// See: https://spec.graphql.org/September2026/#Selection
 ///
 /// *Selection*:
 ///     Field

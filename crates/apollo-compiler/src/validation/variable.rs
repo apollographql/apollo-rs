@@ -315,7 +315,7 @@ pub(crate) fn validate_variable_usage(
 /// This shape lets the check be shared with positions that don't have a dedicated
 /// definition node (e.g. list value entries during recursive value validation).
 ///
-/// <https://spec.graphql.org/draft/#sec-All-Variable-Usages-Are-Allowed>
+/// <https://spec.graphql.org/September2026/#sec-All-Variable-Usages-Are-Allowed>
 pub(crate) fn is_variable_usage_allowed(
     variable_def: &ast::VariableDefinition,
     location_ty: &ast::Type,

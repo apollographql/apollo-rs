@@ -29,7 +29,7 @@ enum LeafOrObject<'a> {
     Object(MaybeAsync<Box<dyn AsyncObjectValue + 'a>, Box<dyn ObjectValue + 'a>>),
 }
 
-/// <https://spec.graphql.org/September2025/#CompleteValue()>
+/// <https://spec.graphql.org/September2026/#CompleteValue()>
 ///
 /// Returns `Err` for an execution error being propagated upwards to find a nullable place
 pub(crate) async fn complete_value<'a>(
@@ -266,7 +266,7 @@ fn complete_leaf_value(
             )
         }
         ExtendedType::Enum(enum_def) => {
-            // https://spec.graphql.org/September2025/#sec-Enums.Result-Coercion
+            // https://spec.graphql.org/September2026/#sec-Enums.Result-Coercion
             if !json_value
                 .as_str()
                 .is_some_and(|str| enum_def.values.contains_key(str))
@@ -276,7 +276,7 @@ fn complete_leaf_value(
         }
         ExtendedType::Scalar(_) => match ty_name.as_str() {
             "Int" => {
-                // https://spec.graphql.org/September2025/#sec-Int.Result-Coercion
+                // https://spec.graphql.org/September2026/#sec-Int.Result-Coercion
                 // > GraphQL services may coerce non-integer internal values to integers
                 // > when reasonable without losing information
                 //
@@ -290,22 +290,22 @@ fn complete_leaf_value(
                 }
             }
             "Float"
-                // https://spec.graphql.org/September2025/#sec-Float.Result-Coercion
+                // https://spec.graphql.org/September2026/#sec-Float.Result-Coercion
                 if !json_value.is_f64() => {
                     execution_error!("resolver returned {json_value}, expected Float")
                 }
             "String"
-                // https://spec.graphql.org/September2025/#sec-String.Result-Coercion
+                // https://spec.graphql.org/September2026/#sec-String.Result-Coercion
                 if !json_value.is_string() => {
                     execution_error!("resolver returned {json_value}, expected String")
                 }
             "Boolean"
-                // https://spec.graphql.org/September2025/#sec-Boolean.Result-Coercion
+                // https://spec.graphql.org/September2026/#sec-Boolean.Result-Coercion
                 if !json_value.is_boolean() => {
                     execution_error!("resolver returned {json_value}, expected Boolean")
                 }
             "ID" => {
-                // https://spec.graphql.org/September2025/#sec-ID
+                // https://spec.graphql.org/September2026/#sec-ID
                 // > While it is often numeric, it must always serialize as a String.
                 if let Some(int) = json_value.as_i64() {
                     json_value = JsonValue::String(int.to_string().into());

@@ -21,8 +21,8 @@ impl DocumentBuilder<'_> {
     /// `type_name`, which never returns a name that already exists on
     /// the builder.
     ///
-    /// See <https://spec.graphql.org/September2025/#sec-Lone-Anonymous-Operation>
-    /// and <https://spec.graphql.org/September2025/#sec-Operation-Name-Uniqueness>.
+    /// See <https://spec.graphql.org/September2026/#sec-Lone-Anonymous-Operation>
+    /// and <https://spec.graphql.org/September2026/#sec-Operation-Name-Uniqueness>.
     ///
     /// [`operation_definition`]: Self::operation_definition
     pub(crate) fn operation_definition_in_document(
@@ -56,7 +56,7 @@ impl DocumentBuilder<'_> {
         let (selection_set, _) = self.tracking_merges(|b| {
             if matches!(operation_type, OperationType::Subscription) {
                 // Subscription operations must have exactly one root field
-                // per <https://spec.graphql.org/September2025/#sec-Single-Root-Field>.
+                // per <https://spec.graphql.org/September2026/#sec-Single-Root-Field>.
                 // We generate exactly one field to satisfy that condition. The 0-index
                 // is sometimes used to create an alias for the field.
                 Ok(vec![Selection::Field(Node::new(

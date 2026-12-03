@@ -1,5 +1,5 @@
 //! Partial execition of the
-//! [schema introspection](https://spec.graphql.org/September2025/#sec-Schema-Introspection)
+//! [schema introspection](https://spec.graphql.org/September2026/#sec-Schema-Introspection)
 //! portion of a query
 //!
 //! The main entry point is [`partial_execute`].
@@ -32,13 +32,13 @@ pub(crate) mod resolvers;
 /// Since [the schema-introspection schema][s] is recursive,
 /// a malicious query could cause huge responses that grow exponentially to the nesting depth.
 ///
-/// An error result is a [request error](https://spec.graphql.org/September2025/#request-error):
+/// An error result is a [request error](https://spec.graphql.org/September2026/#request-error):
 /// execution must not run at all,
 /// and the GraphQL response must not have a `data` key (which is different from `data: null`).
 ///
 /// The exact criteria may change in future apollo-compiler versions.
 ///
-/// [s]: https://spec.graphql.org/September2025/#sec-Schema-Introspection.Schema-Introspection-Schema
+/// [s]: https://spec.graphql.org/September2026/#sec-Schema-Introspection.Schema-Introspection-Schema
 pub fn check_max_depth(
     document: &Valid<ExecutableDocument>,
     operation: &Operation,
@@ -53,7 +53,7 @@ pub fn check_max_depth(
     .map(drop)
 }
 
-/// Excecutes the [schema introspection](https://spec.graphql.org/September2025/#sec-Schema-Introspection)
+/// Excecutes the [schema introspection](https://spec.graphql.org/September2026/#sec-Schema-Introspection)
 /// portion of a query and returns a partial response.
 ///
 /// * Consider calling [`check_max_depth`] before this function
