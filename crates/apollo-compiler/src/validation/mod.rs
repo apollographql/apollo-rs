@@ -275,6 +275,7 @@ impl DiagnosticData {
                     RecursionError { .. } => "RecursionError",
                     UniqueVariable { .. } => "UniqueVariable",
                     UniqueArgument { .. } => "UniqueArgument",
+                    UniqueInputObjectField { .. } => "UniqueInputObjectField",
                     UniqueInputValue { .. } => "UniqueInputValue",
                     UndefinedArgument { .. } => "UndefinedArgument",
                     UndefinedDefinition { .. } => "UndefinedDefinition",
@@ -383,6 +384,9 @@ impl DiagnosticData {
                     UniqueArgument { name, .. } => {
                         Some(format!(r#"There can be only one argument named "{name}"."#))
                     }
+                    UniqueInputObjectField { name, .. } => Some(format!(
+                        r#"There can be only one input field named "{name}"."#
+                    )),
                     UniqueInputValue { .. } => None,
                     UndefinedArgument {
                         name, coordinate, ..

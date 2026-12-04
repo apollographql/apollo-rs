@@ -34,8 +34,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The built document's or field set's own `sources` field still contains only
   its own files.
 
+- **Reject duplicate fields in input object values - [tninesling], [pull/XXXX]**
+
+  The spec's Input Object Field Uniqueness rule requires each field in an
+  input object value to be provided at most once. Values like
+  `{ f(o: { a: 1, a: 2 }) }` were accepted before and are now rejected with a
+  new validation error. This applies to field and directive arguments and to
+  variable default values, at any nesting depth, including object values
+  passed to custom scalars. Documents that were previously valid may now fail
+  validation.
+
 [Pajn]: https://github.com/Pajn
+[tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
+[pull/XXXX]: https://github.com/apollographql/apollo-rs/pull/XXXX
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 

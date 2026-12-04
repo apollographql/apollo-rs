@@ -3,6 +3,7 @@ use crate::collections::HashMap;
 use crate::collections::HashSet;
 use crate::executable;
 use crate::validation::diagnostics::DiagnosticData;
+use crate::validation::value::validate_unique_input_object_fields;
 use crate::validation::value::value_of_correct_type;
 use crate::validation::DepthCounter;
 use crate::validation::DepthGuard;
@@ -40,6 +41,7 @@ pub(crate) fn validate_variable_definitions(
                     if let Some(default) = &variable.default_value {
                         // Default values are "const", not allowed to refer to other variables:
                         let var_defs_in_scope = &[];
+                        validate_unique_input_object_fields(diagnostics, default);
                         value_of_correct_type(diagnostics, schema, ty, default, var_defs_in_scope);
                     }
                 }
