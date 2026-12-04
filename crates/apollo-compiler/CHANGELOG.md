@@ -44,6 +44,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   passed to custom scalars. Documents that were previously valid may now fail
   validation.
 
+- **Compare list and object argument values fully when merging fields - [tninesling], [pull/XXXX]**
+
+  Field merging requires fields with the same response name to have identical
+  arguments. List arguments of different lengths, such as
+  `{ f(a: [1]) f(a: [1, 2]) }`, were treated as identical when one list was a
+  prefix of the other, and an object argument with a duplicated field could
+  compare equal to one with a different set of fields. Both cases are now
+  reported as conflicting arguments. Documents that were previously valid may
+  now fail validation.
+
 [Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158

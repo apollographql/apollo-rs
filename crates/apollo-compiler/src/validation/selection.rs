@@ -190,8 +190,7 @@ fn same_name_and_arguments(
     Ok(())
 }
 
-/// Compare two input values, with two special cases for objects: assuming no duplicate keys,
-/// and order-independence.
+/// Compare two input values, treating object fields as order-independent.
 fn same_value(left: &ast::Value, right: &ast::Value) -> bool {
     match (left, right) {
         (ast::Value::Null, ast::Value::Null) => true,
@@ -201,23 +200,32 @@ fn same_value(left: &ast::Value, right: &ast::Value) -> bool {
         (ast::Value::Float(left), ast::Value::Float(right)) => left == right,
         (ast::Value::Int(left), ast::Value::Int(right)) => left == right,
         (ast::Value::Boolean(left), ast::Value::Boolean(right)) => left == right,
-        (ast::Value::List(left), ast::Value::List(right)) => left
-            .iter()
-            .zip(right.iter())
-            .all(|(left, right)| same_value(left, right)),
-        (ast::Value::Object(left), ast::Value::Object(right)) if left.len() == right.len() => {
-            // This check could miss out on keys that exist in `right`, but not in `left`, if `left` contains duplicate keys.
-            // We assume that that doesn't happen. GraphQL does not support duplicate keys and
-            // that is checked elsewhere in validation.
-            left.iter().all(|(key, value)| {
-                right
+        (ast::Value::List(left), ast::Value::List(right)) => {
+            left.len() == right.len()
+                && left
                     .iter()
-                    .find(|(other_key, _)| key == other_key)
-                    .is_some_and(|(_, other_value)| same_value(value, other_value))
-            })
+                    .zip(right.iter())
+                    .all(|(left, right)| same_value(left, right))
+        }
+        (ast::Value::Object(left), ast::Value::Object(right)) => {
+            left.len() == right.len()
+                && object_fields_found_in(left, right)
+                && object_fields_found_in(right, left)
         }
         _ => false,
     }
+}
+
+fn object_fields_found_in(
+    fields: &[(Name, Node<ast::Value>)],
+    other_fields: &[(Name, Node<ast::Value>)],
+) -> bool {
+    fields.iter().all(|(key, value)| {
+        other_fields
+            .iter()
+            .find(|(other_key, _)| key == other_key)
+            .is_some_and(|(_, other_value)| same_value(value, other_value))
+    })
 }
 
 fn same_output_type_shape(
