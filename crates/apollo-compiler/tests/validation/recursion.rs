@@ -374,3 +374,21 @@ query {
     let schema = Schema::parse_and_validate(schema, "schema.graphql").unwrap();
     ExecutableDocument::parse_and_validate(&schema, input_executable, "query.graphql").unwrap();
 }
+
+fn build_directive_with_fanned_out_input_chain(depth: usize) -> String {
+    let mut schema = String::from("type Query { f: Int }\ndirective @d(x: Level0) on FIELD\n");
+    for i in 0..depth {
+        let next = i + 1;
+        schema.push_str(&format!(
+            "input Level{i} {{ a: Level{next} b: Level{next} c: Level{next} d: Level{next} }}\n"
+        ));
+    }
+    schema.push_str(&format!("input Level{depth} {{ leaf: Int }}\n"));
+    schema
+}
+
+#[test]
+fn recursive_directive_check_visits_shared_types_once() {
+    let schema = build_directive_with_fanned_out_input_chain(20);
+    Schema::parse_and_validate(schema, "schema.graphql").expect("schema should be valid");
+}
