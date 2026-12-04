@@ -34,8 +34,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The built document's or field set's own `sources` field still contains only
   its own files.
 
+- **Count reused fragments in the introspection depth check - [tninesling], [pull/XXXX]**
+
+  A fragment spread for the second time was counted as shallower than it is,
+  so an introspection query could nest lists through reused fragments past the
+  depth limit that the same query written inline would hit. Reused fragments
+  now count the same as inline selections.
+
 [Pajn]: https://github.com/Pajn
+[tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
+[pull/XXXX]: https://github.com/apollographql/apollo-rs/pull/XXXX
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 

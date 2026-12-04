@@ -361,6 +361,55 @@ fn test_3_nested_possible_types_lists_with_named_fragments() {
     assert_split(doc, expected);
 }
 
+#[test]
+fn test_3_nested_fields_lists_with_reused_named_fragments() {
+    // Each fragment is spread directly before it is reached through a later
+    // fragment, so every nested spread hits the cached depth.
+    let doc = r#"
+      {
+        __schema {
+          types {
+            ...One
+            ...Two
+            ...Three
+          }
+        }
+      }
+      fragment One on __Type {
+        fields {
+          type {
+            name
+          }
+        }
+      }
+      fragment Two on __Type {
+        fields {
+          type {
+            ...One
+          }
+        }
+      }
+      fragment Three on __Type {
+        fields {
+          type {
+            ...Two
+          }
+        }
+      }
+    "#;
+    let expected = expect![[r#"
+        GraphQLError {
+            message: "Maximum introspection depth exceeded",
+            locations: [
+                28:13,
+            ],
+            path: [],
+            extensions: {},
+        }
+    "#]];
+    assert_split(doc, expected);
+}
+
 #[track_caller]
 fn assert_split(doc: &str, expected: expect_test::Expect) {
     let schema = "type Query { f: Int }";
