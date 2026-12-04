@@ -34,8 +34,38 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The built document's or field set's own `sources` field still contains only
   its own files.
 
+- **Reject duplicate fields in input object values - [tninesling], [pull/1175]**
+
+  The spec's Input Object Field Uniqueness rule requires each field in an
+  input object value to be provided at most once. Values like
+  `{ f(o: { a: 1, a: 2 }) }` were accepted before and are now rejected with a
+  new validation error. This applies to field and directive arguments and to
+  variable default values, at any nesting depth, including object values
+  passed to custom scalars. Documents that were previously valid may now fail
+  validation.
+
+- **Compare list and object argument values fully when merging fields - [tninesling], [pull/1175]**
+
+  Field merging requires fields with the same response name to have identical
+  arguments. List arguments of different lengths, such as
+  `{ f(a: [1]) f(a: [1, 2]) }`, were treated as identical when one list was a
+  prefix of the other, and an object argument with a duplicated field could
+  compare equal to one with a different set of fields. Both cases are now
+  reported as conflicting arguments. Documents that were previously valid may
+  now fail validation.
+
+- **Do not treat a `null` variable default as satisfying a non-null position - [tninesling], [pull/1175]**
+
+  A nullable variable may be used where a non-null value is expected only if
+  it has a default value that is not `null`. A `null` default counted as a
+  default, so `query ($v: Int = null) { g(x: $v) }` with `x: Int!` was
+  accepted. It is now rejected with the existing variable usage error.
+  Documents that were previously valid may now fail validation.
+
 [Pajn]: https://github.com/Pajn
+[tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
+[pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 
