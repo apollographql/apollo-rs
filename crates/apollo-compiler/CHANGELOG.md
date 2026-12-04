@@ -54,6 +54,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reported as conflicting arguments. Documents that were previously valid may
   now fail validation.
 
+- **Do not treat a `null` variable default as satisfying a non-null position - [tninesling], [pull/XXXX]**
+
+  A nullable variable may be used where a non-null value is expected only if
+  it has a default value that is not `null`. A `null` default counted as a
+  default, so `query ($v: Int = null) { g(x: $v) }` with `x: Int!` was
+  accepted. It is now rejected with the existing variable usage error.
+  Documents that were previously valid may now fail validation.
+
 [Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
