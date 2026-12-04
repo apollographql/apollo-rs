@@ -37,6 +37,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [Pajn]: https://github.com/Pajn
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 
+- **Speed up the input object cycle check - [tninesling], [pull/XXXX]**
+
+  The check for input objects that reference themselves walked every path
+  through the schema. If each type in a chain points at the next one through
+  two fields, the paths double at every level, so a few dozen types could take
+  minutes to validate. It now skips input objects it has already checked.
+
+  Cycle errors are unchanged. Schemas with a very deep chain and a separate
+  cycle may no longer get a "too much nesting" error for the chain.
+
+[tninesling]: https://github.com/tninesling
+[pull/XXXX]: https://github.com/apollographql/apollo-rs/pull/XXXX
+
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 
 ## Maintenance
