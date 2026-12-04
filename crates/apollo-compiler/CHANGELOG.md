@@ -37,7 +37,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [Pajn]: https://github.com/Pajn
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 
-- **Speed up the recursive directive definition check - [tninesling], [pull/XXXX]**
+- **Speed up the recursive directive definition check - [tninesling], [pull/1173]**
 
   Validating a directive definition explored each input type once for every path
   that reached it through the directive's arguments. When input types referenced
@@ -46,7 +46,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   definition.
 
 [tninesling]: https://github.com/tninesling
-[pull/XXXX]: https://github.com/apollographql/apollo-rs/pull/XXXX
+[pull/1173]: https://github.com/apollographql/apollo-rs/pull/1173
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 
