@@ -18,6 +18,7 @@ pub(crate) mod union_;
 pub(crate) mod value;
 pub(crate) mod variable;
 
+use crate::ast;
 use crate::collections::HashMap;
 use crate::collections::HashSet;
 use crate::collections::IndexSet;
@@ -130,6 +131,12 @@ pub(crate) struct ExecutableValidationContext<'a> {
     implementers_map: OnceLock<HashMap<Name, Implementers>>,
 }
 
+#[derive(Debug, Default)]
+pub(crate) struct ValidatedFragment {
+    pub(crate) variable_arguments: Vec<(Node<ast::InputValueDefinition>, Node<ast::Argument>)>,
+    pub(crate) spreads: Vec<Name>,
+}
+
 impl<'a> ExecutableValidationContext<'a> {
     pub(crate) fn new(schema: Option<&'a Schema>) -> Self {
         Self {
@@ -156,11 +163,14 @@ impl<'a> ExecutableValidationContext<'a> {
     pub(crate) fn operation_context<'o>(
         &'o self,
         variables: &'o [Node<VariableDefinition>],
+        validated_fragments: &'o mut HashMap<Name, ValidatedFragment>,
     ) -> OperationValidationContext<'o> {
         OperationValidationContext {
             executable: self,
             variables,
-            validated_fragments: HashSet::default(),
+            validated_fragments,
+            visited_fragments: HashSet::default(),
+            fragment: None,
         }
     }
 }
@@ -173,7 +183,9 @@ pub(crate) struct OperationValidationContext<'a> {
     executable: &'a ExecutableValidationContext<'a>,
     /// The variables defined for this operation.
     pub(crate) variables: &'a [Node<VariableDefinition>],
-    pub(crate) validated_fragments: HashSet<Name>,
+    pub(crate) validated_fragments: &'a mut HashMap<Name, ValidatedFragment>,
+    pub(crate) visited_fragments: HashSet<Name>,
+    pub(crate) fragment: Option<ValidatedFragment>,
 }
 
 impl<'a> OperationValidationContext<'a> {
@@ -184,6 +196,54 @@ impl<'a> OperationValidationContext<'a> {
     /// Returns a cached reference to the implementers map.
     pub(crate) fn implementers_map(&self) -> &HashMap<Name, Implementers> {
         self.executable.implementers_map()
+    }
+
+    pub(crate) fn fragment_context(&mut self) -> OperationValidationContext<'_> {
+        OperationValidationContext {
+            executable: self.executable,
+            variables: &[],
+            validated_fragments: self.validated_fragments,
+            visited_fragments: HashSet::default(),
+            fragment: Some(ValidatedFragment::default()),
+        }
+    }
+
+    pub(crate) fn validate_argument_value(
+        &mut self,
+        diagnostics: &mut DiagnosticList,
+        schema: &Schema,
+        definition: &Node<ast::InputValueDefinition>,
+        argument: &Node<ast::Argument>,
+    ) {
+        if let Some(fragment) = &mut self.fragment {
+            if variable::variables_in_value(&argument.value)
+                .next()
+                .is_some()
+            {
+                fragment
+                    .variable_arguments
+                    .push((definition.clone(), argument.clone()));
+                return;
+            }
+        }
+        value::validate_argument_value(diagnostics, schema, definition, argument, self.variables)
+    }
+
+    pub(crate) fn validate_directives<'dir>(
+        &mut self,
+        diagnostics: &mut DiagnosticList,
+        dirs: impl Iterator<Item = &'dir Node<ast::Directive>>,
+        dir_loc: ast::DirectiveLocation,
+    ) {
+        directive::validate_directives_with(
+            diagnostics,
+            self.schema(),
+            dirs,
+            dir_loc,
+            |diagnostics, schema, definition, argument| {
+                self.validate_argument_value(diagnostics, schema, definition, argument)
+            },
+        )
     }
 }
 

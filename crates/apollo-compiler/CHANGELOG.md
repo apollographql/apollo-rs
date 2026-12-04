@@ -34,8 +34,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The built document's or field set's own `sources` field still contains only
   its own files.
 
+- **Validate each fragment definition once per document - [tninesling], [pull/1172]**
+
+  Fragment definitions were validated again for every operation that spread
+  them, so a document with many operations sharing a fragment reported each of
+  the fragment's errors once per operation and repeated the fragment cycle
+  check each time. Fragment definitions are now validated once. Variable usages
+  inside fragments still depend on the operation and are checked against each
+  operation's variable definitions as before.
+
 [Pajn]: https://github.com/Pajn
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
+[tninesling]: https://github.com/tninesling
+[pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 
