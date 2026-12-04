@@ -2016,3 +2016,24 @@ mod variable_default_values {
         );
     }
 }
+
+mod input_object_cycles {
+    use apollo_compiler::Schema;
+    use std::fmt::Write;
+
+    fn doubly_linked_inputs(depth: usize) -> String {
+        let mut sdl = String::from("type Query { f(x: In0): Int }\n");
+        for i in 0..depth {
+            let next = i + 1;
+            writeln!(sdl, "input In{i} {{ a: In{next}! b: In{next}! }}").unwrap();
+        }
+        writeln!(sdl, "input In{depth} {{ leaf: Int }}").unwrap();
+        sdl
+    }
+
+    #[test]
+    fn deep_chain_with_many_paths_is_valid() {
+        Schema::parse_and_validate(doubly_linked_inputs(30), "schema.graphql")
+            .expect("chain has no cycle");
+    }
+}

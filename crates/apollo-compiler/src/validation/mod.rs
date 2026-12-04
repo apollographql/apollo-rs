@@ -1301,6 +1301,10 @@ impl RecursionGuard<'_> {
         self.0.seen.contains(name)
     }
 
+    fn len(&self) -> usize {
+        self.0.seen.len()
+    }
+
     /// Return the name where we started.
     fn first(&self) -> Option<&Name> {
         self.0.seen.first()
