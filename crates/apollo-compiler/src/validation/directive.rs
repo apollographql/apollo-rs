@@ -245,6 +245,35 @@ pub(crate) fn validate_directives<'dir>(
     dir_loc: ast::DirectiveLocation,
     var_defs: &[Node<ast::VariableDefinition>],
 ) {
+    validate_directives_with(
+        diagnostics,
+        schema,
+        dirs,
+        dir_loc,
+        |diagnostics, schema, definition, argument| {
+            super::value::validate_argument_value(
+                diagnostics,
+                schema,
+                definition,
+                argument,
+                var_defs,
+            )
+        },
+    )
+}
+
+pub(crate) fn validate_directives_with<'dir>(
+    diagnostics: &mut DiagnosticList,
+    schema: Option<&crate::Schema>,
+    dirs: impl Iterator<Item = &'dir Node<ast::Directive>>,
+    dir_loc: ast::DirectiveLocation,
+    mut validate_argument_value: impl FnMut(
+        &mut DiagnosticList,
+        &crate::Schema,
+        &Node<ast::InputValueDefinition>,
+        &Node<ast::Argument>,
+    ),
+) {
     let mut seen_directives = HashMap::<_, Option<SourceSpan>>::default();
 
     for dir in dirs {
@@ -298,24 +327,7 @@ pub(crate) fn validate_directives<'dir>(
 
                 // @b(a: true)
                 if let Some(input_value) = input_value {
-                    // TODO(@goto-bus-stop) do we really need value validation and variable
-                    // validation separately?
-                    if super::variable::validate_variable_usage(
-                        diagnostics,
-                        input_value,
-                        var_defs,
-                        argument,
-                    )
-                    .is_ok()
-                    {
-                        super::value::validate_values(
-                            diagnostics,
-                            schema,
-                            &input_value.ty,
-                            argument,
-                            var_defs,
-                        );
-                    }
+                    validate_argument_value(diagnostics, schema, input_value, argument);
                 } else {
                     diagnostics.push(
                         argument.location(),
