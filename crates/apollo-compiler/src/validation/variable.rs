@@ -4,6 +4,7 @@ use crate::collections::HashSet;
 use crate::executable;
 use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::value::value_of_correct_type;
+use crate::validation::value::VariablePosition;
 use crate::validation::DepthCounter;
 use crate::validation::DepthGuard;
 use crate::validation::DiagnosticList;
@@ -40,7 +41,14 @@ pub(crate) fn validate_variable_definitions(
                     if let Some(default) = &variable.default_value {
                         // Default values are "const", not allowed to refer to other variables:
                         let var_defs_in_scope = &[];
-                        value_of_correct_type(diagnostics, schema, ty, default, var_defs_in_scope);
+                        value_of_correct_type(
+                            diagnostics,
+                            schema,
+                            ty,
+                            default,
+                            var_defs_in_scope,
+                            None,
+                        );
                     }
                 }
                 Some(type_definition) => {
@@ -262,48 +270,34 @@ pub(crate) fn validate_unused_variables(
 
 pub(crate) fn validate_variable_usage(
     diagnostics: &mut DiagnosticList,
-    var_usage: &Node<ast::InputValueDefinition>,
-    var_defs: &[Node<ast::VariableDefinition>],
-    argument: &Node<ast::Argument>,
-) -> Result<(), ()> {
-    if let ast::Value::Variable(var_name) = &*argument.value {
-        // Let var_def be the VariableDefinition named
-        // variable_name defined within operation.
-        let var_def = var_defs.iter().find(|v| v.name == *var_name);
-        if let Some(var_def) = var_def {
-            let is_allowed = is_variable_usage_allowed(var_def, var_usage);
-            if !is_allowed {
-                diagnostics.push(
-                    argument.location(),
-                    DiagnosticData::DisallowedVariableUsage {
-                        variable: var_def.name.clone(),
-                        variable_type: (*var_def.ty).clone(),
-                        variable_location: var_def.location(),
-                        argument: argument.name.clone(),
-                        argument_type: (*var_usage.ty).clone(),
-                        argument_location: argument.location(),
-                    },
-                );
-                return Err(());
-            }
-        } else {
-            // If the variable is not defined, we raise an error in `value.rs`
-        }
+    var_def: &Node<ast::VariableDefinition>,
+    var_usage: &VariablePosition<'_>,
+) {
+    if !is_variable_usage_allowed(var_def, var_usage) {
+        diagnostics.push(
+            var_usage.location,
+            DiagnosticData::DisallowedVariableUsage {
+                variable: var_def.name.clone(),
+                variable_type: (*var_def.ty).clone(),
+                variable_location: var_def.location(),
+                argument: var_usage.name.clone(),
+                argument_type: (**var_usage.ty).clone(),
+                argument_location: var_usage.location,
+            },
+        );
     }
-
-    Ok(())
 }
 
 fn is_variable_usage_allowed(
     variable_def: &ast::VariableDefinition,
-    variable_usage: &ast::InputValueDefinition,
+    variable_usage: &VariablePosition<'_>,
 ) -> bool {
     // 1. Let variable_ty be the expected type of variable_def.
     let variable_ty = &variable_def.ty;
     // 2. Let location_ty be the expected type of the Argument,
     // ObjectField, or ListValue entry where variableUsage is
     // located.
-    let location_ty = &variable_usage.ty;
+    let location_ty = variable_usage.ty;
     // 3. if location_ty is a non-null type AND variable_ty is
     // NOT a non-null type:
     if location_ty.is_non_null() && !variable_ty.is_non_null() {
