@@ -538,7 +538,9 @@ fn nested_variable_usages_are_checked() {
           top(x: Int!): Int
           list(x: [Int!]): Int
           obj(x: In): Int
+          json(x: JSON!): Int
         }
+        scalar JSON
         input In {
           a: Int!
           b: Int! = 1
@@ -550,10 +552,11 @@ fn nested_variable_usages_are_checked() {
     let errors = apollo_compiler::ExecutableDocument::parse_and_validate(
         &schema,
         r#"
-        query ($v: Int, $w: Int!) {
+        query ($v: Int, $w: Int!, $j: JSON) {
           top(x: $v)
           list(x: [$v, $w])
           obj(x: { a: $v, b: $v })
+          json(x: [$j])
         }
         "#,
         "query.graphql",
@@ -564,17 +567,17 @@ fn nested_variable_usages_are_checked() {
         Error: variable `$v` of type `Int` cannot be used for argument `x` of type `Int!`
            ╭─[ query.graphql:3:15 ]
            │
-         2 │         query ($v: Int, $w: Int!) {
+         2 │         query ($v: Int, $w: Int!, $j: JSON) {
            │                ───┬───  
            │                   ╰───── variable `$v` of type `Int` is declared here
          3 │           top(x: $v)
            │               ──┬──  
            │                 ╰──── variable `$v` used here
         ───╯
-        Error: variable `$v` of type `Int` cannot be used for argument `x` of type `Int!`
+        Error: variable `$v` of type `Int` cannot be used for a list item of type `Int!`
            ╭─[ query.graphql:4:20 ]
            │
-         2 │         query ($v: Int, $w: Int!) {
+         2 │         query ($v: Int, $w: Int!, $j: JSON) {
            │                ───┬───  
            │                   ╰───── variable `$v` of type `Int` is declared here
            │ 
@@ -582,10 +585,10 @@ fn nested_variable_usages_are_checked() {
            │                    ─┬  
            │                     ╰── variable `$v` used here
         ───╯
-        Error: variable `$v` of type `Int` cannot be used for argument `a` of type `Int!`
+        Error: variable `$v` of type `Int` cannot be used for input field `a` of type `Int!`
            ╭─[ query.graphql:5:23 ]
            │
-         2 │         query ($v: Int, $w: Int!) {
+         2 │         query ($v: Int, $w: Int!, $j: JSON) {
            │                ───┬───  
            │                   ╰───── variable `$v` of type `Int` is declared here
            │ 

@@ -11,6 +11,23 @@ use crate::Node;
 use std::fmt;
 use thiserror::Error;
 
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub(crate) enum VariableUsagePosition {
+    Argument(Name),
+    InputField(Name),
+    ListItem,
+}
+
+impl fmt::Display for VariableUsagePosition {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Argument(name) => write!(f, "argument `{name}`"),
+            Self::InputField(name) => write!(f, "input field `{name}`"),
+            Self::ListItem => write!(f, "a list item"),
+        }
+    }
+}
+
 /// Structured data about a diagnostic.
 #[derive(Debug, Error, Clone, Hash, PartialEq, Eq)]
 #[non_exhaustive]
@@ -294,17 +311,14 @@ pub(crate) enum DiagnosticData {
         name: Name,
     },
     #[error(
-        "variable `${variable}` of type `{variable_type}` cannot be used for argument `{argument}` of type `{argument_type}`"
+        "variable `${variable}` of type `{variable_type}` cannot be used for {position} of type `{position_type}`"
     )]
     DisallowedVariableUsage {
-        /// Name of the variable being used in an argument
         variable: Name,
         variable_type: Type,
         variable_location: Option<SourceSpan>,
-        /// Name of the argument where variable is used
-        argument: Name,
-        argument_type: Type,
-        argument_location: Option<SourceSpan>,
+        position: VariableUsagePosition,
+        position_type: Type,
     },
     #[error("`{name}` directive definition cannot reference itself")]
     RecursiveDirectiveDefinition {

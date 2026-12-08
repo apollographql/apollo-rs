@@ -280,9 +280,8 @@ pub(crate) fn validate_variable_usage(
                 variable: var_def.name.clone(),
                 variable_type: (*var_def.ty).clone(),
                 variable_location: var_def.location(),
-                argument: var_usage.name.clone(),
-                argument_type: (**var_usage.ty).clone(),
-                argument_location: var_usage.location,
+                position: var_usage.position.clone(),
+                position_type: (**var_usage.ty).clone(),
             },
         );
     }
