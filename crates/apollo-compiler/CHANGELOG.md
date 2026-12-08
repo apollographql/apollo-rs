@@ -45,6 +45,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the chain. Each type and directive is now explored once per directive
   definition.
 
+  The "too much nesting" error now only applies to the first path that reaches a
+  type, so some schemas with a deep chain to an already explored type are now
+  accepted.
+
 [tninesling]: https://github.com/tninesling
 [pull/1173]: https://github.com/apollographql/apollo-rs/pull/1173
 
