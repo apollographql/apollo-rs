@@ -21,6 +21,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Fixes
 
+- **Coerce `ID` variables above `i64::MAX` - [dariuszkuc], [pull/1177]**
+
+  `coerce_variable_values` rejected integer `ID` values that only fit in a
+  `u64`, such as `9223372036854775808`. Integer literals of any size were
+  already accepted for `ID`, so variables now accept integers up to `u64::MAX`.
+
 - **Show schema labels in errors from building executable documents and field sets - [Pajn], [pull/1158]**
 
   Errors from building an executable document or field set can point into the
@@ -34,8 +40,29 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The built document's or field set's own `sources` field still contains only
   its own files.
 
+- **Count reused fragments in the introspection depth check - [tninesling], [pull/1171]**
+
+  A fragment spread for the second time was counted as shallower than it is,
+  so an introspection query could nest lists through reused fragments past the
+  depth limit that the same query written inline would hit. Reused fragments
+  now count the same as inline selections.
+
+- **Validate each fragment definition once per document - [tninesling], [pull/1172]**
+
+  Fragment definitions were validated again for every operation that spread
+  them, so a document with many operations sharing a fragment reported each of
+  the fragment's errors once per operation and repeated the fragment cycle
+  check each time. Fragment definitions are now validated once. Variable usages
+  inside fragments still depend on the operation and are checked against each
+  operation's variable definitions as before.
+
+[dariuszkuc]: https://github.com/dariuszkuc
 [Pajn]: https://github.com/Pajn
+[tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
+[pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
+[pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
+[pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
 - **Speed up the recursive directive definition check - [tninesling], [pull/1173]**
 
