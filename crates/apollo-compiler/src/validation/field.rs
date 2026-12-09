@@ -22,12 +22,10 @@ pub(crate) fn validate_field(
 ) {
     // First do all the validation that we can without knowing the type of the field.
 
-    super::directive::validate_directives(
+    context.validate_directives(
         diagnostics,
-        context.schema(),
         field.directives.iter(),
         ast::DirectiveLocation::Field,
-        context.variables,
     );
 
     super::argument::validate_arguments(diagnostics, &field.arguments);
@@ -56,22 +54,7 @@ pub(crate) fn validate_field(
                 .iter()
                 .find(|val| val.name == argument.name);
             if let Some(arg_definition) = arg_definition {
-                if super::variable::validate_variable_usage(
-                    diagnostics,
-                    arg_definition,
-                    context.variables,
-                    argument,
-                )
-                .is_ok()
-                {
-                    super::value::validate_values(
-                        diagnostics,
-                        schema,
-                        arg_definition,
-                        argument,
-                        context.variables,
-                    );
-                }
+                context.validate_argument_value(diagnostics, schema, arg_definition, argument);
             } else {
                 let loc = field_definition.location();
 

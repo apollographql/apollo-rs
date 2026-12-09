@@ -22,6 +22,55 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   work, like overlapping field validation and field lookups in large schemas,
   is about 20% faster.
 
+## Fixes
+
+- **Coerce `ID` variables above `i64::MAX` - [dariuszkuc], [pull/1177]**
+
+  `coerce_variable_values` rejected integer `ID` values that only fit in a
+  `u64`, such as `9223372036854775808`. Integer literals of any size were
+  already accepted for `ID`, so variables now accept integers up to `u64::MAX`.
+
+- **Show schema labels in errors from building executable documents and field sets - [Pajn], [pull/1158]**
+
+  Errors from building an executable document or field set can point into the
+  schema, for example to the definition of a type that a selection does not
+  match. The diagnostic list returned by `ExecutableDocument::parse`,
+  `ast::Document::to_executable`, `ast::Document::to_executable_validate`,
+  `ExecutableDocumentBuilder::build` with a schema, `FieldSet::parse` and
+  `FieldSet::parse_and_validate` did not contain the schema's sources, so that
+  label was dropped when rendering and ariadne printed "Unable to fetch source"
+  to stderr. These now render the same as `ExecutableDocument::parse_and_validate`.
+  The built document's or field set's own `sources` field still contains only
+  its own files.
+
+- **Count reused fragments in the introspection depth check - [tninesling], [pull/1171]**
+
+  A fragment spread for the second time was counted as shallower than it is,
+  so an introspection query could nest lists through reused fragments past the
+  depth limit that the same query written inline would hit. Reused fragments
+  now count the same as inline selections.
+
+- **Validate each fragment definition once per document - [tninesling], [pull/1172]**
+
+  Fragment definitions were validated again for every operation that spread
+  them, so a document with many operations sharing a fragment reported each of
+  the fragment's errors once per operation and repeated the fragment cycle
+  check each time. Fragment definitions are now validated once. Variable usages
+  inside fragments still depend on the operation and are checked against each
+  operation's variable definitions as before.
+
+- **Speed up the recursive directive definition check - [tninesling], [pull/1173]**
+
+  Validating a directive definition explored each input type once for every path
+  that reached it through the directive's arguments. When input types referenced
+  the same type through several fields, this grew exponentially with the depth of
+  the chain. Each type and directive is now explored once per directive
+  definition.
+
+  The "too much nesting" error now only applies to the first path that reaches a
+  type, so some schemas with a deep chain to an already explored type are now
+  accepted.
+
 ## Maintenance
 
 - **Convert the CST to the AST from rowan green nodes - [tninesling], [pull/1165]**
@@ -34,8 +83,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   release that adds `GraphQLLanguage` and `cst::StringValue::unescape`. The
   `apollo-parser` version requirement must be raised to it before publishing.
 
+[pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 [pull/1165]: https://github.com/apollographql/apollo-rs/pull/1165
 [pull/1166]: https://github.com/apollographql/apollo-rs/pull/1166
+[pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
+[pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
+[pull/1173]: https://github.com/apollographql/apollo-rs/pull/1173
+[pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
+[dariuszkuc]: https://github.com/dariuszkuc
+[Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
 
 # [2.0.0-beta.2](https://crates.io/crates/apollo-compiler/2.0.0-beta.2) - 2026-10-21

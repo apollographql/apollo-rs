@@ -123,12 +123,10 @@ pub(crate) fn validate_inline_fragment(
     inline: &Node<executable::InlineFragment>,
     context: &mut OperationValidationContext<'_>,
 ) {
-    super::directive::validate_directives(
+    context.validate_directives(
         diagnostics,
-        context.schema(),
         inline.directives.iter(),
         ast::DirectiveLocation::InlineFragment,
-        context.variables,
     );
 
     let previous = diagnostics.len();
@@ -176,12 +174,10 @@ pub(crate) fn validate_fragment_spread(
     spread: &Node<executable::FragmentSpread>,
     context: &mut OperationValidationContext<'_>,
 ) {
-    super::directive::validate_directives(
+    context.validate_directives(
         diagnostics,
-        context.schema(),
         spread.directives.iter(),
         ast::DirectiveLocation::FragmentSpread,
-        context.variables,
     );
 
     match document.fragments.get(&spread.fragment_name) {
@@ -197,11 +193,10 @@ pub(crate) fn validate_fragment_spread(
                     context,
                 );
             }
-            let new = context
-                .validated_fragments
-                .insert(spread.fragment_name.clone());
-            if new {
-                validate_fragment_definition(diagnostics, document, def, context);
+            if let Some(fragment) = &mut context.fragment {
+                fragment.spreads.push(spread.fragment_name.clone());
+            } else {
+                validate_fragments_in_operation(diagnostics, document, def, context);
             }
         }
         None => {
@@ -215,18 +210,67 @@ pub(crate) fn validate_fragment_spread(
     }
 }
 
+fn validate_fragments_in_operation(
+    diagnostics: &mut DiagnosticList,
+    document: &ExecutableDocument,
+    fragment: &Node<executable::Fragment>,
+    context: &mut OperationValidationContext<'_>,
+) {
+    let mut stack = vec![fragment];
+    while let Some(fragment) = stack.pop() {
+        if !context.visited_fragments.insert(fragment.name.clone()) {
+            continue;
+        }
+        validate_fragment_definition_once(diagnostics, document, fragment, context);
+        let validated = &context.validated_fragments[&fragment.name];
+        if let Some(schema) = context.schema() {
+            for (definition, argument) in &validated.variable_arguments {
+                super::value::validate_argument_value(
+                    diagnostics,
+                    schema,
+                    definition,
+                    argument,
+                    context.variables,
+                );
+            }
+        }
+        stack.extend(
+            validated
+                .spreads
+                .iter()
+                .rev()
+                .filter_map(|name| document.fragments.get(name)),
+        );
+    }
+}
+
+fn validate_fragment_definition_once(
+    diagnostics: &mut DiagnosticList,
+    document: &ExecutableDocument,
+    fragment: &Node<executable::Fragment>,
+    context: &mut OperationValidationContext<'_>,
+) {
+    if context.validated_fragments.contains_key(&fragment.name) {
+        return;
+    }
+    let mut fragment_context = context.fragment_context();
+    validate_fragment_definition(diagnostics, document, fragment, &mut fragment_context);
+    let validated = fragment_context.fragment.take().unwrap_or_default();
+    context
+        .validated_fragments
+        .insert(fragment.name.clone(), validated);
+}
+
 pub(crate) fn validate_fragment_definition(
     diagnostics: &mut DiagnosticList,
     document: &ExecutableDocument,
     fragment: &Node<executable::Fragment>,
     context: &mut OperationValidationContext<'_>,
 ) {
-    super::directive::validate_directives(
+    context.validate_directives(
         diagnostics,
-        context.schema(),
         fragment.directives.iter(),
         ast::DirectiveLocation::FragmentDefinition,
-        context.variables,
     );
 
     let previous = diagnostics.len();

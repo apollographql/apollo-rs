@@ -169,7 +169,7 @@ pub(super) fn walk_selections_with_deduped_fragments<'doc>(
     )
 }
 
-fn variables_in_value(value: &ast::Value) -> impl Iterator<Item = &Name> + '_ {
+pub(crate) fn variables_in_value(value: &ast::Value) -> impl Iterator<Item = &Name> + '_ {
     let mut value_stack = vec![value];
     std::iter::from_fn(move || {
         while let Some(value) = value_stack.pop() {
