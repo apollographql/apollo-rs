@@ -2,6 +2,7 @@ use super::CycleError;
 use crate::ast;
 use crate::ast::DirectiveLocation;
 use crate::collections::HashMap;
+use crate::collections::HashSet;
 use crate::coordinate::DirectiveArgumentCoordinate;
 use crate::coordinate::DirectiveCoordinate;
 use crate::schema;
@@ -11,17 +12,20 @@ use crate::validation::DiagnosticList;
 use crate::validation::RecursionGuard;
 use crate::validation::RecursionStack;
 use crate::validation::SourceSpan;
+use crate::Name;
 use crate::Node;
 
 /// This struct just groups functions that are used to find self-referential directives.
 /// The way to use it is to call `FindRecursiveDirective::check`.
 struct FindRecursiveDirective<'s> {
     schema: &'s schema::Schema,
+    seen_types: HashSet<Name>,
+    seen_directives: HashSet<Name>,
 }
 
 impl FindRecursiveDirective<'_> {
     fn type_definition(
-        &self,
+        &mut self,
         directive_guard: &mut RecursionGuard<'_>,
         type_guard: &mut RecursionGuard<'_>,
         def: &schema::ExtendedType,
@@ -81,7 +85,7 @@ impl FindRecursiveDirective<'_> {
     }
 
     fn input_value(
-        &self,
+        &mut self,
         directive_guard: &mut RecursionGuard<'_>,
         type_guard: &mut RecursionGuard<'_>,
         input_value: &Node<ast::InputValueDefinition>,
@@ -92,8 +96,7 @@ impl FindRecursiveDirective<'_> {
 
         let type_name = input_value.ty.inner_named_type();
         if let Some(type_def) = self.schema.types.get(type_name) {
-            if type_guard.contains(type_def.name()) {
-                // input type was already processed
+            if !self.seen_types.insert(type_def.name().clone()) {
                 return Ok(());
             }
             if !type_def.is_built_in() {
@@ -108,7 +111,7 @@ impl FindRecursiveDirective<'_> {
     }
 
     fn enum_value(
-        &self,
+        &mut self,
         directive_guard: &mut RecursionGuard<'_>,
         type_guard: &mut RecursionGuard<'_>,
         enum_value: &Node<ast::EnumValueDefinition>,
@@ -121,7 +124,7 @@ impl FindRecursiveDirective<'_> {
     }
 
     fn directives(
-        &self,
+        &mut self,
         directive_guard: &mut RecursionGuard<'_>,
         type_guard: &mut RecursionGuard<'_>,
         directives: &[Node<ast::Directive>],
@@ -133,30 +136,29 @@ impl FindRecursiveDirective<'_> {
     }
 
     fn directive(
-        &self,
+        &mut self,
         directive_guard: &mut RecursionGuard<'_>,
         type_guard: &mut RecursionGuard<'_>,
         directive: &Node<ast::Directive>,
     ) -> Result<(), CycleError<ast::Directive>> {
-        if !directive_guard.contains(&directive.name) {
-            if let Some(def) = self.schema.directive_definitions.get(&directive.name) {
-                let mut new_directive_guard = directive_guard.push(&directive.name)?;
-                self.directive_definition(&mut new_directive_guard, type_guard, def)
-                    .map_err(|error| error.trace(directive))?;
-            }
-        } else if directive_guard.first() == Some(&directive.name) {
-            // Only report an error & bail out early if this is the *initial* directive.
-            // This prevents raising confusing errors when a directive `@b` which is not
-            // self-referential uses a directive `@a` that *is*. The error with `@a` should
-            // only be reported on its definition, not on `@b`'s.
+        // Only the root directive is an error. A directive `@b` that uses a self-referential
+        // `@a` should not be reported, the error belongs on `@a`'s own definition.
+        if directive_guard.first() == Some(&directive.name) {
             return Err(CycleError::Recursed(vec![directive.clone()]));
         }
-
+        if !self.seen_directives.insert(directive.name.clone()) {
+            return Ok(());
+        }
+        if let Some(def) = self.schema.directive_definitions.get(&directive.name) {
+            let mut new_directive_guard = directive_guard.push(&directive.name)?;
+            self.directive_definition(&mut new_directive_guard, type_guard, def)
+                .map_err(|error| error.trace(directive))?;
+        }
         Ok(())
     }
 
     fn directive_definition(
-        &self,
+        &mut self,
         directive_guard: &mut RecursionGuard<'_>,
         type_guard: &mut RecursionGuard<'_>,
         def: &Node<ast::DirectiveDefinition>,
@@ -178,11 +180,12 @@ impl FindRecursiveDirective<'_> {
         let mut directive_guard = directive_stack.guard();
         let mut type_stack = RecursionStack::new();
         let mut type_guard = type_stack.guard();
-        FindRecursiveDirective { schema }.directive_definition(
-            &mut directive_guard,
-            &mut type_guard,
-            directive_def,
-        )
+        FindRecursiveDirective {
+            schema,
+            seen_types: HashSet::default(),
+            seen_directives: HashSet::default(),
+        }
+        .directive_definition(&mut directive_guard, &mut type_guard, directive_def)
     }
 }
 
@@ -255,6 +258,35 @@ pub(crate) fn validate_directives<'dir>(
     dir_loc: ast::DirectiveLocation,
     var_defs: &[Node<ast::VariableDefinition>],
 ) {
+    validate_directives_with(
+        diagnostics,
+        schema,
+        dirs,
+        dir_loc,
+        |diagnostics, schema, definition, argument| {
+            super::value::validate_argument_value(
+                diagnostics,
+                schema,
+                definition,
+                argument,
+                var_defs,
+            )
+        },
+    )
+}
+
+pub(crate) fn validate_directives_with<'dir>(
+    diagnostics: &mut DiagnosticList,
+    schema: Option<&crate::Schema>,
+    dirs: impl Iterator<Item = &'dir Node<ast::Directive>>,
+    dir_loc: ast::DirectiveLocation,
+    mut validate_argument_value: impl FnMut(
+        &mut DiagnosticList,
+        &crate::Schema,
+        &Node<ast::InputValueDefinition>,
+        &Node<ast::Argument>,
+    ),
+) {
     let mut seen_directives = HashMap::<_, Option<SourceSpan>>::default();
 
     for dir in dirs {
@@ -306,24 +338,7 @@ pub(crate) fn validate_directives<'dir>(
 
                 // @b(a: true)
                 if let Some(input_value) = input_value {
-                    // TODO(@goto-bus-stop) do we really need value validation and variable
-                    // validation separately?
-                    if super::variable::validate_variable_usage(
-                        diagnostics,
-                        input_value,
-                        var_defs,
-                        argument,
-                    )
-                    .is_ok()
-                    {
-                        super::value::validate_values(
-                            diagnostics,
-                            schema,
-                            input_value,
-                            argument,
-                            var_defs,
-                        );
-                    }
+                    validate_argument_value(diagnostics, schema, input_value, argument);
                 } else {
                     diagnostics.push(
                         argument.location(),

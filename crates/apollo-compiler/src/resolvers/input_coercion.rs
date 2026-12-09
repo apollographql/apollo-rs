@@ -165,7 +165,7 @@ fn coerce_variable_value(
             }
             "ID" => {
                 // https://spec.graphql.org/September2026/#sec-ID.Input-Coercion
-                if value.is_string() || value.is_i64() {
+                if value.is_string() || value.is_i64() || value.is_u64() {
                     return Ok(value.clone());
                 }
             }
@@ -880,5 +880,41 @@ mod tests {
         .unwrap_err();
         let msg = one_of_error_message(err);
         assert!(msg.contains("must be non-null"), "unexpected error: {msg}");
+    }
+
+    fn coerce_id_variable(
+        value: serde_json_bytes::Value,
+    ) -> Result<Valid<JsonMap>, InputCoercionError> {
+        let schema = Schema::parse_and_validate("type Query { foo(id: ID!): ID! }", "sdl").unwrap();
+        let doc = ExecutableDocument::parse_and_validate(
+            &schema,
+            "query ($id: ID!) { foo(id: $id) }",
+            "op.graphql",
+        )
+        .unwrap();
+        coerce_variable_values(
+            &schema,
+            doc.operations.anonymous.as_ref().unwrap(),
+            serde_json_bytes::json!({ "id": value })
+                .as_object()
+                .unwrap(),
+        )
+    }
+
+    #[test]
+    fn coerces_integers_to_id() {
+        for value in [
+            serde_json_bytes::json!(i64::MIN),
+            serde_json_bytes::json!(i64::MAX),
+            serde_json_bytes::json!(u64::MAX),
+        ] {
+            let coerced = coerce_id_variable(value.clone()).unwrap();
+            assert_eq!(coerced.get("id"), Some(&value));
+        }
+    }
+
+    #[test]
+    fn fails_to_coerce_float_to_id() {
+        coerce_id_variable(serde_json_bytes::json!(1.5)).unwrap_err();
     }
 }

@@ -38,6 +38,19 @@ fn unsupported_type(
     )
 }
 
+pub(crate) fn validate_argument_value(
+    diagnostics: &mut DiagnosticList,
+    schema: &crate::Schema,
+    definition: &Node<ast::InputValueDefinition>,
+    argument: &Node<ast::Argument>,
+    var_defs: &[Node<ast::VariableDefinition>],
+) {
+    if super::variable::validate_variable_usage(diagnostics, definition, var_defs, argument).is_ok()
+    {
+        validate_values(diagnostics, schema, definition, argument, var_defs);
+    }
+}
+
 pub(crate) fn validate_values(
     diagnostics: &mut DiagnosticList,
     schema: &crate::Schema,

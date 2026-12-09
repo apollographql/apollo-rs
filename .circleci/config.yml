@@ -5,7 +5,7 @@ version: 2.1
 # Github Orb: https://github.com/CircleCI-Public/github-cli-orb
 orbs:
   rust: circleci/rust@2.0.0
-  gh: circleci/github-cli@3.0.0
+  gh: circleci/github-cli@3.0.1
 
 # We run jobs on the following platforms: linux, macos and windows.
 # These are their specifications:
@@ -91,9 +91,41 @@ jobs:
       - run:
           name: Run cargo +nightly fmt check
           command: cargo +nightly fmt --all -- --check
+      # Bumping a version here changes the cache key, so the tools are reinstalled once.
       - run:
-          name: Install cargo-semver-check
-          command: cargo install cargo-semver-checks --locked
+          name: Set cargo tool versions
+          command: |
+            BINSTALL_VERSION=1.29.0
+            SEMVER_CHECKS_VERSION=0.52.0
+            echo "export BINSTALL_VERSION=$BINSTALL_VERSION" >> "$BASH_ENV"
+            echo "export SEMVER_CHECKS_VERSION=$SEMVER_CHECKS_VERSION" >> "$BASH_ENV"
+            echo "binstall-$BINSTALL_VERSION semver-checks-$SEMVER_CHECKS_VERSION" > /tmp/cargo-tool-versions
+      - restore_cache:
+          keys:
+            - cargo-tools-v1-{{ arch }}-{{ checksum "/tmp/cargo-tool-versions" }}
+      - run:
+          name: Install cargo-binstall
+          command: |
+            if [ -x ~/.cargo/bin/cargo-binstall ]; then exit 0; fi
+            # Pinned hash of the release artifact, which also has a GitHub build attestation.
+            SHA256=fdda1db5b611ff427c5ce072334ed07f6c804a6cef6eeb0e674c2bd97c69b18a
+            FILE=cargo-binstall-x86_64-unknown-linux-gnu.tgz
+            curl -sSfL -o "/tmp/$FILE" "https://github.com/cargo-bins/cargo-binstall/releases/download/v$BINSTALL_VERSION/$FILE"
+            echo "$SHA256  /tmp/$FILE" | sha256sum -c -
+            tar -xzf "/tmp/$FILE" -C ~/.cargo/bin cargo-binstall
+      - run:
+          name: Install cargo-semver-checks
+          command: |
+            if [ -x ~/.cargo/bin/cargo-semver-checks ]; then exit 0; fi
+            # Only take the upstream release binary. Falling back to a source build would
+            # silently bring back the slow install.
+            cargo binstall -y --disable-strategies quick-install,compile \
+              "cargo-semver-checks@$SEMVER_CHECKS_VERSION"
+      - save_cache:
+          key: cargo-tools-v1-{{ arch }}-{{ checksum "/tmp/cargo-tool-versions" }}
+          paths:
+            - ~/.cargo/bin/cargo-binstall
+            - ~/.cargo/bin/cargo-semver-checks
       - run:
           name: Run cargo-semver-check
           command: cargo semver-checks --exclude validation-wasm-demo
