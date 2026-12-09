@@ -18,26 +18,35 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
-# Unreleased
+# [0.17.0-beta.3](https://crates.io/crates/apollo-smith/0.17.0-beta.3) - 2026-12-09
 
 ## BREAKING
 
-- Generate `apollo_compiler::ast` nodes directly. `DocumentBuilder::build` and
-  `with_document` now use compiler documents. Type generators that may return
-  extensions return `ast::Definition`. The smith syntax types and CST conversions
-  have been removed; serialize compiler nodes with `to_string()`.
-- Use `ArbitraryDocument` for `arbitrary` input generation and access its compiler
-  document through `.0`.
+- **Generate apollo-compiler ASTs directly - [tninesling], [pull/1157]**
+
+  `DocumentBuilder::build` and `with_document` now use `apollo_compiler::ast`
+  documents. Type generators that may return extensions return
+  `ast::Definition`. The smith syntax types and CST conversions are removed, so
+  serialize compiler nodes with `to_string()`. Use `ArbitraryDocument` for
+  `arbitrary` input and read its compiler document through `.0`.
 
 ## Features
 
-- Generate repeated applications of repeatable directives and keep definitions in
-  generation order. Seeded definitions retain their source locations and ordering.
+- **Generate repeated repeatable directives - [tninesling], [pull/1157]**
+
+  Repeatable directives can now be applied more than once. Definitions are kept
+  in generation order, and seeded definitions keep their source locations and
+  order.
 
 ## Fixes
 
-- Generate a query root even when a document only defines conventional
-  `Mutation` or `Subscription` object types.
+- **Always generate a query root - [tninesling], [pull/1157]**
+
+  A document that only defined conventional `Mutation` or `Subscription` object
+  types could be generated without a query root.
+
+[pull/1157]: https://github.com/apollographql/apollo-rs/pull/1157
+[tninesling]: https://github.com/tninesling
 
 # [0.17.0-beta.2](https://crates.io/crates/apollo-smith/0.17.0-beta.2) - 2026-10-21
 
