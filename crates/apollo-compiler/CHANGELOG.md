@@ -56,6 +56,28 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   inside fragments still depend on the operation and are checked against each
   operation's variable definitions as before.
 
+- **Speed up the recursive directive definition check - [tninesling], [pull/1173]**
+
+  Validating a directive definition explored each input type once for every path
+  that reached it through the directive's arguments. When input types referenced
+  the same type through several fields, this grew exponentially with the depth of
+  the chain. Each type and directive is now explored once per directive
+  definition.
+
+  The "too much nesting" error now only applies to the first path that reaches a
+  type, so some schemas with a deep chain to an already explored type are now
+  accepted.
+
+- **Speed up the input object cycle check - [tninesling], [pull/1174]**
+
+  The check for input objects that reference themselves walked every path
+  through the schema. If each type in a chain points at the next one through
+  two fields, the paths double at every level, so a few dozen types could take
+  minutes to validate. It now skips input objects it has already checked.
+
+  Cycle errors are unchanged. Schemas with a very deep chain and a separate
+  cycle may no longer get a "too much nesting" error for the chain.
+
 - **Check variables nested in lists and input objects - [tninesling], [pull/1176]**
 
   A variable inside a list or input object value was only checked for the right
@@ -70,6 +92,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 [pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
 [pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
+[pull/1173]: https://github.com/apollographql/apollo-rs/pull/1173
+[pull/1174]: https://github.com/apollographql/apollo-rs/pull/1174
 [pull/1176]: https://github.com/apollographql/apollo-rs/pull/1176
 [pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
