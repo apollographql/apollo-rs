@@ -16,7 +16,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
-# [x.x.x] (unreleased) - 2026-mm-dd
+# [0.9.0-beta.3](https://crates.io/crates/apollo-parser/0.9.0-beta.3) - 2026-12-09
 
 ## Features
 
@@ -48,6 +48,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   return an empty string.
 
 [pull/1161]: https://github.com/apollographql/apollo-rs/pull/1161
+
+## Maintenance
+
+- **Speed up the lexer - [tninesling], [pull/1163]**
+
+  The lexer now walks the input by byte and only decodes UTF-8 for non-ASCII
+  characters. Names and whitespace are skipped in tight loops, and comments
+  and strings jump to the next byte that matters.
+
+- **Reuse the pending token buffer - [tninesling], [pull/1164]**
+
+  The parser no longer allocates a new buffer for ignored tokens at the start
+  of every node.
+
+[pull/1163]: https://github.com/apollographql/apollo-rs/pull/1163
+[pull/1164]: https://github.com/apollographql/apollo-rs/pull/1164
 [tninesling]: https://github.com/tninesling
 
 # [0.9.0-beta.2](https://crates.io/crates/apollo-parser/0.9.0-beta.2) - 2026-10-22
