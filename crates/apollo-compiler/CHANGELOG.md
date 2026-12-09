@@ -40,6 +40,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The built document's or field set's own `sources` field still contains only
   its own files.
 
+- **Count reused fragments in the introspection depth check - [tninesling], [pull/1171]**
+
+  A fragment spread for the second time was counted as shallower than it is,
+  so an introspection query could nest lists through reused fragments past the
+  depth limit that the same query written inline would hit. Reused fragments
+  now count the same as inline selections.
+
 - **Validate each fragment definition once per document - [tninesling], [pull/1172]**
 
   Fragment definitions were validated again for every operation that spread
@@ -53,6 +60,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
+[pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
 [pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
 [pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
