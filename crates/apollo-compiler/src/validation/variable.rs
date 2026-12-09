@@ -3,6 +3,7 @@ use crate::collections::HashMap;
 use crate::collections::HashSet;
 use crate::executable;
 use crate::validation::diagnostics::DiagnosticData;
+use crate::validation::diagnostics::VariableUsagePosition;
 use crate::validation::value::value_of_correct_type;
 use crate::validation::value::VariablePosition;
 use crate::validation::DepthCounter;
@@ -41,13 +42,17 @@ pub(crate) fn validate_variable_definitions(
                     if let Some(default) = &variable.default_value {
                         // Default values are "const", not allowed to refer to other variables:
                         let var_defs_in_scope = &[];
+                        let position = VariablePosition {
+                            position: VariableUsagePosition::VariableDefault(variable.name.clone()),
+                            ty,
+                            default_value: None,
+                        };
                         value_of_correct_type(
                             diagnostics,
                             schema,
-                            ty,
                             default,
                             var_defs_in_scope,
-                            None,
+                            position,
                         );
                     }
                 }
@@ -270,12 +275,13 @@ pub(crate) fn validate_unused_variables(
 
 pub(crate) fn validate_variable_usage(
     diagnostics: &mut DiagnosticList,
+    location: Option<SourceSpan>,
     var_def: &Node<ast::VariableDefinition>,
     var_usage: &VariablePosition<'_>,
 ) {
     if !is_variable_usage_allowed(var_def, var_usage) {
         diagnostics.push(
-            var_usage.location,
+            location,
             DiagnosticData::DisallowedVariableUsage {
                 variable: var_def.name.clone(),
                 variable_type: (*var_def.ty).clone(),

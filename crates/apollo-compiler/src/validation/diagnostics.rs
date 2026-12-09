@@ -16,6 +16,7 @@ pub(crate) enum VariableUsagePosition {
     Argument(Name),
     InputField(Name),
     ListItem,
+    VariableDefault(Name),
 }
 
 impl fmt::Display for VariableUsagePosition {
@@ -24,6 +25,7 @@ impl fmt::Display for VariableUsagePosition {
             Self::Argument(name) => write!(f, "argument `{name}`"),
             Self::InputField(name) => write!(f, "input field `{name}`"),
             Self::ListItem => write!(f, "a list item"),
+            Self::VariableDefault(name) => write!(f, "the default value of `${name}`"),
         }
     }
 }

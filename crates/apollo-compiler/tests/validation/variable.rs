@@ -565,14 +565,14 @@ fn nested_variable_usages_are_checked() {
     .errors;
     let expected = expect_test::expect![[r#"
         Error: variable `$v` of type `Int` cannot be used for argument `x` of type `Int!`
-           ╭─[ query.graphql:3:15 ]
+           ╭─[ query.graphql:3:18 ]
            │
          2 │         query ($v: Int, $w: Int!, $j: JSON) {
            │                ───┬───  
            │                   ╰───── variable `$v` of type `Int` is declared here
          3 │           top(x: $v)
-           │               ──┬──  
-           │                 ╰──── variable `$v` used here
+           │                  ─┬  
+           │                   ╰── variable `$v` used here
         ───╯
         Error: variable `$v` of type `Int` cannot be used for a list item of type `Int!`
            ╭─[ query.graphql:4:20 ]

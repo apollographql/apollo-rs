@@ -1,6 +1,5 @@
 use crate::ast;
 use crate::coordinate::TypeAttributeCoordinate;
-use crate::parser::SourceSpan;
 use crate::schema;
 use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::diagnostics::VariableUsagePosition;
@@ -9,7 +8,6 @@ use crate::Node;
 
 pub(crate) struct VariablePosition<'a> {
     pub(crate) position: VariableUsagePosition,
-    pub(crate) location: Option<SourceSpan>,
     pub(crate) ty: &'a Node<ast::Type>,
     pub(crate) default_value: Option<&'a Node<ast::Value>>,
 }
@@ -38,28 +36,20 @@ pub(crate) fn validate_argument_value(
 ) {
     let position = VariablePosition {
         position: VariableUsagePosition::Argument(argument.name.clone()),
-        location: argument.location(),
         ty: &definition.ty,
         default_value: definition.default_value.as_ref(),
     };
-    value_of_correct_type(
-        diagnostics,
-        schema,
-        &definition.ty,
-        &argument.value,
-        var_defs,
-        Some(position),
-    );
+    value_of_correct_type(diagnostics, schema, &argument.value, var_defs, position);
 }
 
 pub(crate) fn value_of_correct_type(
     diagnostics: &mut DiagnosticList,
     schema: &crate::Schema,
-    ty: &Node<ast::Type>,
     arg_value: &Node<ast::Value>,
     var_defs: &[Node<ast::VariableDefinition>],
-    position: Option<VariablePosition<'_>>,
+    position: VariablePosition<'_>,
 ) {
+    let ty = position.ty;
     let Some(type_definition) = schema.types.get(ty.inner_named_type()) else {
         return;
     };
@@ -157,9 +147,12 @@ pub(crate) fn value_of_correct_type(
         }
         ast::Value::Variable(var_name) => {
             if let Some(var_def) = var_defs.iter().find(|v| v.name == *var_name) {
-                if let Some(position) = &position {
-                    super::variable::validate_variable_usage(diagnostics, var_def, position);
-                }
+                super::variable::validate_variable_usage(
+                    diagnostics,
+                    arg_value.location(),
+                    var_def,
+                    &position,
+                );
             } else {
                 diagnostics.push(
                     arg_value.location(),
@@ -210,20 +203,12 @@ pub(crate) fn value_of_correct_type(
                 let item_type = ty.same_location(item_type);
                 if type_definition.is_input_type() {
                     for v in li {
-                        let item_position = position.as_ref().map(|_| VariablePosition {
+                        let item_position = VariablePosition {
                             position: VariableUsagePosition::ListItem,
-                            location: v.location(),
                             ty: &item_type,
                             default_value: None,
-                        });
-                        value_of_correct_type(
-                            diagnostics,
-                            schema,
-                            &item_type,
-                            v,
-                            var_defs,
-                            item_position,
-                        );
+                        };
+                        value_of_correct_type(diagnostics, schema, v, var_defs, item_position);
                     }
                 } else {
                     unsupported_type(diagnostics, arg_value, &item_type);
@@ -281,18 +266,10 @@ pub(crate) fn value_of_correct_type(
                     if let Some((_, v)) = used_val {
                         let field_position = VariablePosition {
                             position: VariableUsagePosition::InputField(input_name.clone()),
-                            location: v.location(),
                             ty,
                             default_value: f.default_value.as_ref(),
                         };
-                        value_of_correct_type(
-                            diagnostics,
-                            schema,
-                            ty,
-                            v,
-                            var_defs,
-                            Some(field_position),
-                        );
+                        value_of_correct_type(diagnostics, schema, v, var_defs, field_position);
                     }
                 })
             }

@@ -48,11 +48,11 @@ fragment G on Query { g(x: $x) h @skip(if: $x) }
     assert_eq!(
         messages,
         [
+            "variable `$x` is not defined",
             "variable `$x` of type `String!` cannot be used for argument `x` of type `Int!`",
-            "variable `$x` is not defined",
             "variable `$x` of type `Int!` cannot be used for argument `if` of type `Boolean!`",
-            "variable `$x` of type `String!` cannot be used for argument `if` of type `Boolean!`",
             "variable `$x` is not defined",
+            "variable `$x` of type `String!` cannot be used for argument `if` of type `Boolean!`",
         ],
     );
 }
