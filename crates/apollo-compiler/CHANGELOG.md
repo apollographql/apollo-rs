@@ -47,11 +47,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   depth limit that the same query written inline would hit. Reused fragments
   now count the same as inline selections.
 
+- **Validate each fragment definition once per document - [tninesling], [pull/1172]**
+
+  Fragment definitions were validated again for every operation that spread
+  them, so a document with many operations sharing a fragment reported each of
+  the fragment's errors once per operation and repeated the fragment cycle
+  check each time. Fragment definitions are now validated once. Variable usages
+  inside fragments still depend on the operation and are checked against each
+  operation's variable definitions as before.
+
 [dariuszkuc]: https://github.com/dariuszkuc
 [Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 [pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
+[pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
 [pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
