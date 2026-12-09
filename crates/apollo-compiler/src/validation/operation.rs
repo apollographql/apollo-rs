@@ -9,6 +9,7 @@ use crate::validation::DepthGuard;
 use crate::validation::DiagnosticList;
 use crate::validation::ExecutableValidationContext;
 use crate::validation::RecursionLimitError;
+use crate::validation::ValidatedFragment;
 use crate::ExecutableDocument;
 use crate::Name;
 use crate::Node;
@@ -151,6 +152,7 @@ pub(crate) fn validate_operation(
     document: &ExecutableDocument,
     operation: &executable::Operation,
     context: &ExecutableValidationContext<'_>,
+    validated_fragments: &mut HashMap<Name, ValidatedFragment>,
 ) {
     let against_type = if let Some(schema) = context.schema() {
         schema
@@ -179,7 +181,7 @@ pub(crate) fn validate_operation(
         document,
         against_type,
         &operation.selection_set,
-        &mut context.operation_context(&operation.variables),
+        &mut context.operation_context(&operation.variables, validated_fragments),
     );
 }
 
@@ -475,7 +477,14 @@ pub(crate) fn validate_operation_definitions(
     document: &ExecutableDocument,
     context: &ExecutableValidationContext<'_>,
 ) {
+    let mut validated_fragments = HashMap::default();
     for operation in document.operations.iter() {
-        validate_operation(diagnostics, document, operation, context);
+        validate_operation(
+            diagnostics,
+            document,
+            operation,
+            context,
+            &mut validated_fragments,
+        );
     }
 }
