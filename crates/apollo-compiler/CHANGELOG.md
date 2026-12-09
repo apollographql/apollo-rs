@@ -4,7 +4,7 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-# [x.x.x] (unreleased) - 2026-mm-dd
+# [2.0.0-beta.3](https://crates.io/crates/apollo-compiler/2.0.0-beta.3) - 2026-12-09
 
 > Important: 1 breaking change below, indicated by **BREAKING**
 
@@ -79,9 +79,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   CST node it visits. On the supergraph benchmark, `ast::Document::parse` is
   ~22% faster with jemalloc and makes ~43% fewer allocations.
 
-  This uses new apollo-parser APIs, so this release requires the apollo-parser
-  release that adds `GraphQLLanguage` and `cst::StringValue::unescape`. The
-  `apollo-parser` version requirement must be raised to it before publishing.
+  This uses new apollo-parser APIs, so this release requires apollo-parser
+  0.9.0-beta.3.
 
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 [pull/1165]: https://github.com/apollographql/apollo-rs/pull/1165
