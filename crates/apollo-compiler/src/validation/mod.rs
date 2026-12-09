@@ -185,6 +185,10 @@ pub(crate) struct OperationValidationContext<'a> {
     pub(crate) variables: &'a [Node<VariableDefinition>],
     pub(crate) validated_fragments: &'a mut HashMap<Name, ValidatedFragment>,
     pub(crate) visited_fragments: HashSet<Name>,
+    /// Set while validating a fragment once for the whole document. `variables` is empty here,
+    /// so variable-dependent checks are deferred and run per operation. New checks that read
+    /// `variables` must go through `validate_argument_value`, or they will report undefined
+    /// variables inside fragments.
     pub(crate) fragment: Option<ValidatedFragment>,
 }
 
@@ -215,6 +219,8 @@ impl<'a> OperationValidationContext<'a> {
         definition: &Node<ast::InputValueDefinition>,
         argument: &Node<ast::Argument>,
     ) {
+        // TODO: The whole argument is deferred if it contains any variable, so errors in its
+        // constant parts, like `b` in `{ a: $x, b: "bad" }`, are still reported per operation.
         if let Some(fragment) = &mut self.fragment {
             if variable::variables_in_value(&argument.value)
                 .next()

@@ -21,6 +21,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Fixes
 
+- **Coerce `ID` variables above `i64::MAX` - [dariuszkuc], [pull/1177]**
+
+  `coerce_variable_values` rejected integer `ID` values that only fit in a
+  `u64`, such as `9223372036854775808`. Integer literals of any size were
+  already accepted for `ID`, so variables now accept integers up to `u64::MAX`.
+
 - **Show schema labels in errors from building executable documents and field sets - [Pajn], [pull/1158]**
 
   Errors from building an executable document or field set can point into the
@@ -51,11 +57,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   passed directly to an argument. Documents that relied on this may now fail
   validation.
 
+[dariuszkuc]: https://github.com/dariuszkuc
 [Pajn]: https://github.com/Pajn
-[pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 [tninesling]: https://github.com/tninesling
+[pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
 [pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
 [pull/1176]: https://github.com/apollographql/apollo-rs/pull/1176
+[pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 
