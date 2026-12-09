@@ -56,14 +56,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   inside fragments still depend on the operation and are checked against each
   operation's variable definitions as before.
 
-[dariuszkuc]: https://github.com/dariuszkuc
-[Pajn]: https://github.com/Pajn
-[tninesling]: https://github.com/tninesling
-[pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
-[pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
-[pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
-[pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
-
 - **Speed up the recursive directive definition check - [tninesling], [pull/1173]**
 
   Validating a directive definition explored each input type once for every path
@@ -76,8 +68,25 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   type, so some schemas with a deep chain to an already explored type are now
   accepted.
 
+- **Speed up the input object cycle check - [tninesling], [pull/1174]**
+
+  The check for input objects that reference themselves walked every path
+  through the schema. If each type in a chain points at the next one through
+  two fields, the paths double at every level, so a few dozen types could take
+  minutes to validate. It now skips input objects it has already checked.
+
+  Cycle errors are unchanged. Schemas with a very deep chain and a separate
+  cycle may no longer get a "too much nesting" error for the chain.
+
+[dariuszkuc]: https://github.com/dariuszkuc
+[Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
+[pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
+[pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
+[pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
 [pull/1173]: https://github.com/apollographql/apollo-rs/pull/1173
+[pull/1174]: https://github.com/apollographql/apollo-rs/pull/1174
+[pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 

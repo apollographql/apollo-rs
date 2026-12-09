@@ -14,11 +14,12 @@ use crate::Node;
 // part of the input object validation spec.
 struct FindRecursiveInputValue<'a> {
     schema: &'a crate::Schema,
+    explored: HashMap<Name, usize>,
 }
 
 impl FindRecursiveInputValue<'_> {
     fn input_value_definition(
-        &self,
+        &mut self,
         seen: &mut RecursionGuard<'_>,
         def: &Node<ast::InputValueDefinition>,
     ) -> Result<(), CycleError<ast::InputValueDefinition>> {
@@ -28,10 +29,19 @@ impl FindRecursiveInputValue<'_> {
             //
             // Everything else may be a cyclical input value.
             ast::Type::NonNullNamed(name) => {
+                let depth = seen.len();
+                if self
+                    .explored
+                    .get(name)
+                    .is_some_and(|&explored_depth| depth <= explored_depth)
+                {
+                    return Ok(());
+                }
                 if !seen.contains(name) {
                     if let Some(object_def) = self.schema.get_input_object(name) {
                         self.input_object_definition(seen.push(name)?, object_def)
-                            .map_err(|err| err.trace(def))?
+                            .map_err(|err| err.trace(def))?;
+                        self.explored.insert(name.clone(), depth);
                     }
                 } else if seen.first() == Some(name) {
                     return Err(CycleError::Recursed(vec![def.clone()]));
@@ -44,7 +54,7 @@ impl FindRecursiveInputValue<'_> {
     }
 
     fn input_object_definition(
-        &self,
+        &mut self,
         mut seen: RecursionGuard<'_>,
         input_object: &InputObjectType,
     ) -> Result<(), CycleError<ast::InputValueDefinition>> {
@@ -60,8 +70,11 @@ impl FindRecursiveInputValue<'_> {
         input_object: &InputObjectType,
     ) -> Result<(), CycleError<ast::InputValueDefinition>> {
         let mut recursion_stack = RecursionStack::with_root(input_object.name.clone());
-        FindRecursiveInputValue { schema }
-            .input_object_definition(recursion_stack.guard(), input_object)
+        FindRecursiveInputValue {
+            schema,
+            explored: HashMap::default(),
+        }
+        .input_object_definition(recursion_stack.guard(), input_object)
     }
 }
 
