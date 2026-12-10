@@ -573,10 +573,10 @@ impl DiagnosticData {
                     DisallowedVariableUsage {
                         variable,
                         variable_type,
-                        argument_type,
+                        position_type,
                         ..
                     } => Some(format!(
-                        r#"Variable "${variable}" of type "{variable_type}" used in position expecting type "{argument_type}"."#
+                        r#"Variable "${variable}" of type "{variable_type}" used in position expecting type "{position_type}"."#
                     )),
                     RecursiveDirectiveDefinition { .. } => None,
                     RecursiveInterfaceDefinition { .. } => None,

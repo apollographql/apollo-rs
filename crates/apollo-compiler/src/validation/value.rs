@@ -2,8 +2,15 @@ use crate::ast;
 use crate::coordinate::TypeAttributeCoordinate;
 use crate::schema;
 use crate::validation::diagnostics::DiagnosticData;
+use crate::validation::diagnostics::VariableUsagePosition;
 use crate::validation::DiagnosticList;
 use crate::Node;
+
+pub(crate) struct VariablePosition<'a> {
+    pub(crate) position: VariableUsagePosition,
+    pub(crate) ty: &'a Node<ast::Type>,
+    pub(crate) default_value: Option<&'a Node<ast::Value>>,
+}
 
 fn unsupported_type(
     diagnostics: &mut DiagnosticList,
@@ -27,32 +34,22 @@ pub(crate) fn validate_argument_value(
     argument: &Node<ast::Argument>,
     var_defs: &[Node<ast::VariableDefinition>],
 ) {
-    // TODO: Check every variable properly in validate_values and drop the separate variable check.
-    // That check only runs when the whole argument is a variable. Nested variables only get a
-    // looser type check, so `[$v]` passes for a `[Int!]` argument even if `$v` is nullable.
-    if super::variable::validate_variable_usage(diagnostics, definition, var_defs, argument).is_ok()
-    {
-        validate_values(diagnostics, schema, &definition.ty, argument, var_defs);
-    }
-}
-
-pub(crate) fn validate_values(
-    diagnostics: &mut DiagnosticList,
-    schema: &crate::Schema,
-    ty: &Node<ast::Type>,
-    argument: &Node<ast::Argument>,
-    var_defs: &[Node<ast::VariableDefinition>],
-) {
-    value_of_correct_type(diagnostics, schema, ty, &argument.value, var_defs);
+    let position = VariablePosition {
+        position: VariableUsagePosition::Argument(argument.name.clone()),
+        ty: &definition.ty,
+        default_value: definition.default_value.as_ref(),
+    };
+    value_of_correct_type(diagnostics, schema, &argument.value, var_defs, position);
 }
 
 pub(crate) fn value_of_correct_type(
     diagnostics: &mut DiagnosticList,
     schema: &crate::Schema,
-    ty: &Node<ast::Type>,
     arg_value: &Node<ast::Value>,
     var_defs: &[Node<ast::VariableDefinition>],
+    position: VariablePosition<'_>,
 ) {
+    let ty = position.ty;
     let Some(type_definition) = schema.types.get(ty.inner_named_type()) else {
         return;
     };
@@ -150,19 +147,12 @@ pub(crate) fn value_of_correct_type(
         }
         ast::Value::Variable(var_name) => {
             if let Some(var_def) = var_defs.iter().find(|v| v.name == *var_name) {
-                match &type_definition {
-                    schema::ExtendedType::Scalar(_)
-                    | schema::ExtendedType::Enum(_)
-                    | schema::ExtendedType::InputObject(_) => {
-                        // we don't have the actual variable values here, so just
-                        // compare if two Types are the same
-                        // TODO(@goto-bus-stop) This should use the is_assignable_to check
-                        if var_def.ty.inner_named_type() != ty.inner_named_type() {
-                            unsupported_type(diagnostics, arg_value, ty);
-                        }
-                    }
-                    _ => unsupported_type(diagnostics, arg_value, ty),
-                }
+                super::variable::validate_variable_usage(
+                    diagnostics,
+                    arg_value.location(),
+                    var_def,
+                    &position,
+                );
             } else {
                 diagnostics.push(
                     arg_value.location(),
@@ -205,10 +195,20 @@ pub(crate) fn value_of_correct_type(
             if !accepts_list {
                 unsupported_type(diagnostics, arg_value, ty)
             } else {
-                let item_type = ty.same_location(ty.item_type().clone());
+                let item_type = if ty.is_list() {
+                    ty.item_type().clone()
+                } else {
+                    ty.as_ref().clone().nullable()
+                };
+                let item_type = ty.same_location(item_type);
                 if type_definition.is_input_type() {
                     for v in li {
-                        value_of_correct_type(diagnostics, schema, &item_type, v, var_defs);
+                        let item_position = VariablePosition {
+                            position: VariableUsagePosition::ListItem,
+                            ty: &item_type,
+                            default_value: None,
+                        };
+                        value_of_correct_type(diagnostics, schema, v, var_defs, item_position);
                     }
                 } else {
                     unsupported_type(diagnostics, arg_value, &item_type);
@@ -264,7 +264,12 @@ pub(crate) fn value_of_correct_type(
                     let used_val = obj.iter().find(|(obj_name, ..)| obj_name == input_name);
 
                     if let Some((_, v)) = used_val {
-                        value_of_correct_type(diagnostics, schema, ty, v, var_defs);
+                        let field_position = VariablePosition {
+                            position: VariableUsagePosition::InputField(input_name.clone()),
+                            ty,
+                            default_value: f.default_value.as_ref(),
+                        };
+                        value_of_correct_type(diagnostics, schema, v, var_defs, field_position);
                     }
                 })
             }
