@@ -21,6 +21,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Fixes
 
+- **Check variables nested in lists and input objects - [tninesling], [pull/1176]**
+
+  A variable inside a list or input object value was only checked for the right
+  named type, so `list(x: [$v])` with `$v: Int` and `x: [Int!]` was accepted.
+  Nested variables now get the same nullability and list checks as variables
+  passed directly to an argument. Documents that relied on this may now fail
+  validation.
+
+[tninesling]: https://github.com/tninesling
+[pull/1176]: https://github.com/apollographql/apollo-rs/pull/1176
+
+# [1.33.2](https://crates.io/crates/apollo-compiler/1.33.2) - 2026-12-09
+
+## Fixes
+
 - **Coerce `ID` variables above `i64::MAX` - [dariuszkuc], [pull/1177]**
 
   `coerce_variable_values` rejected integer `ID` values that only fit in a
@@ -78,14 +93,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Cycle errors are unchanged. Schemas with a very deep chain and a separate
   cycle may no longer get a "too much nesting" error for the chain.
 
-- **Check variables nested in lists and input objects - [tninesling], [pull/1176]**
-
-  A variable inside a list or input object value was only checked for the right
-  named type, so `list(x: [$v])` with `$v: Int` and `x: [Int!]` was accepted.
-  Nested variables now get the same nullability and list checks as variables
-  passed directly to an argument. Documents that relied on this may now fail
-  validation.
-
 [dariuszkuc]: https://github.com/dariuszkuc
 [Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
@@ -94,7 +101,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
 [pull/1173]: https://github.com/apollographql/apollo-rs/pull/1173
 [pull/1174]: https://github.com/apollographql/apollo-rs/pull/1174
-[pull/1176]: https://github.com/apollographql/apollo-rs/pull/1176
 [pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
