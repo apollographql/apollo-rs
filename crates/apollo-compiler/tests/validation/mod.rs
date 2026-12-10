@@ -6,6 +6,7 @@ mod object;
 mod operation;
 mod recursion;
 mod types;
+mod unique_input_field_names;
 mod variable;
 
 use apollo_compiler::ast;

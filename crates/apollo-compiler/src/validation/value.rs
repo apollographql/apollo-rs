@@ -1,8 +1,11 @@
 use crate::ast;
+use crate::collections::HashMap;
 use crate::coordinate::TypeAttributeCoordinate;
+use crate::parser::SourceSpan;
 use crate::schema;
 use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::DiagnosticList;
+use crate::Name;
 use crate::Node;
 
 fn unsupported_type(
@@ -43,7 +46,43 @@ pub(crate) fn validate_values(
     argument: &Node<ast::Argument>,
     var_defs: &[Node<ast::VariableDefinition>],
 ) {
+    validate_unique_input_object_fields(diagnostics, &argument.value);
     value_of_correct_type(diagnostics, schema, ty, &argument.value, var_defs);
+}
+
+/// Implements the Input Object Field Uniqueness validation.
+/// https://spec.graphql.org/September2026/#sec-Input-Object-Field-Uniqueness
+pub(crate) fn validate_unique_input_object_fields(
+    diagnostics: &mut DiagnosticList,
+    value: &Node<ast::Value>,
+) {
+    match &**value {
+        ast::Value::List(items) => {
+            for item in items {
+                validate_unique_input_object_fields(diagnostics, item);
+            }
+        }
+        ast::Value::Object(fields) => {
+            let mut seen = HashMap::<&Name, Option<SourceSpan>>::default();
+            for (name, field_value) in fields {
+                if let Some(&original_definition) = seen.get(name) {
+                    let redefined_definition = name.location();
+                    diagnostics.push(
+                        redefined_definition,
+                        DiagnosticData::UniqueInputObjectField {
+                            name: name.clone(),
+                            original_definition,
+                            redefined_definition,
+                        },
+                    );
+                } else {
+                    seen.insert(name, name.location());
+                }
+                validate_unique_input_object_fields(diagnostics, field_value);
+            }
+        }
+        _ => {}
+    }
 }
 
 pub(crate) fn value_of_correct_type(
