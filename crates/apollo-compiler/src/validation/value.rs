@@ -51,7 +51,7 @@ pub(crate) fn validate_values(
 }
 
 /// Implements the Input Object Field Uniqueness validation.
-/// https://spec.graphql.org/October2021/#sec-Input-Object-Field-Uniqueness
+/// https://spec.graphql.org/September2026/#sec-Input-Object-Field-Uniqueness
 pub(crate) fn validate_unique_input_object_fields(
     diagnostics: &mut DiagnosticList,
     value: &Node<ast::Value>,

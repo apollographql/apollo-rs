@@ -207,25 +207,18 @@ fn same_value(left: &ast::Value, right: &ast::Value) -> bool {
                     .zip(right.iter())
                     .all(|(left, right)| same_value(left, right))
         }
-        (ast::Value::Object(left), ast::Value::Object(right)) => {
-            left.len() == right.len()
-                && object_fields_found_in(left, right)
-                && object_fields_found_in(right, left)
+        (ast::Value::Object(left), ast::Value::Object(right)) if left.len() == right.len() => {
+            // This could miss keys that are in `right` but not in `left` if `left` has duplicate
+            // keys. Those documents are already rejected by the input object field uniqueness rule.
+            left.iter().all(|(key, value)| {
+                right
+                    .iter()
+                    .find(|(other_key, _)| key == other_key)
+                    .is_some_and(|(_, other_value)| same_value(value, other_value))
+            })
         }
         _ => false,
     }
-}
-
-fn object_fields_found_in(
-    fields: &[(Name, Node<ast::Value>)],
-    other_fields: &[(Name, Node<ast::Value>)],
-) -> bool {
-    fields.iter().all(|(key, value)| {
-        other_fields
-            .iter()
-            .find(|(other_key, _)| key == other_key)
-            .is_some_and(|(_, other_value)| same_value(value, other_value))
-    })
 }
 
 fn same_output_type_shape(

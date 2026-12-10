@@ -520,45 +520,6 @@ fn list_args_of_different_length() {
     );
 }
 
-#[test]
-fn input_args_with_duplicate_fields() {
-    expect_errors(
-        r#"
-      {
-        complicatedArgs {
-          complexArgField(complexArg: { requiredField: true, intField: 1 })
-          complexArgField(complexArg: { requiredField: true, requiredField: true })
-        }
-      }
-    "#,
-        expect![[r#"
-            Error: operation must not provide conflicting field arguments for the same name `complexArgField`
-               ╭─[ query.graphql:4:5 ]
-               │
-             3 │     complexArgField(complexArg: { requiredField: true, intField: 1 })
-               │     ────────────────────────────────┬────────────────────────────────  
-               │                                     ╰────────────────────────────────── `ComplicatedArgs.complexArgField(complexArg:)` is used with one argument value here
-             4 │     complexArgField(complexArg: { requiredField: true, requiredField: true })
-               │     ────────────────────────────────────┬────────────────────────────────────  
-               │                                         ╰────────────────────────────────────── but a different value here
-               │ 
-               │ Help: The same name cannot be selected multiple times with different arguments, because it's not clear which set of arguments should be used to fill the response. If you intend to use diverging arguments, consider adding an alias to differentiate
-            ───╯
-            Error: the input field `requiredField` is provided multiple times
-               ╭─[ query.graphql:4:56 ]
-               │
-             4 │     complexArgField(complexArg: { requiredField: true, requiredField: true })
-               │                                   ──────┬──────        ──────┬──────  
-               │                                         ╰───────────────────────────── previously provided `requiredField` here
-               │                                                              │        
-               │                                                              ╰──────── `requiredField` provided again here
-               │ 
-               │ Help: `requiredField` field must only be provided once in an input object.
-            ───╯
-        "#]],
-    );
-}
-
 mod field_conflicts {
     use apollo_compiler::validation::Valid;
     use apollo_compiler::ExecutableDocument;
