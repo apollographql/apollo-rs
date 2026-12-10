@@ -23,6 +23,22 @@ fn unsupported_type(
     )
 }
 
+pub(crate) fn validate_argument_value(
+    diagnostics: &mut DiagnosticList,
+    schema: &crate::Schema,
+    definition: &Node<ast::InputValueDefinition>,
+    argument: &Node<ast::Argument>,
+    var_defs: &[Node<ast::VariableDefinition>],
+) {
+    // TODO: Check every variable properly in validate_values and drop the separate variable check.
+    // That check only runs when the whole argument is a variable. Nested variables only get a
+    // looser type check, so `[$v]` passes for a `[Int!]` argument even if `$v` is nullable.
+    if super::variable::validate_variable_usage(diagnostics, definition, var_defs, argument).is_ok()
+    {
+        validate_values(diagnostics, schema, &definition.ty, argument, var_defs);
+    }
+}
+
 pub(crate) fn validate_values(
     diagnostics: &mut DiagnosticList,
     schema: &crate::Schema,

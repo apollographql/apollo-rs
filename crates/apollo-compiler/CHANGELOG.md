@@ -21,6 +21,46 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Fixes
 
+- **Reject duplicate fields in input object values - [tninesling], [pull/1175]**
+
+  The spec's Input Object Field Uniqueness rule requires each field in an
+  input object value to be provided at most once. Values like
+  `{ f(o: { a: 1, a: 2 }) }` were accepted before and are now rejected with a
+  new validation error. This applies at any nesting depth in executable
+  documents, covering field and directive arguments and variable default
+  values, and in directive arguments in SDL. Object values passed to custom
+  scalars are checked too. Default values in schema definitions are not
+  checked yet. Documents that were previously valid may now fail validation.
+
+- **Compare list argument lengths when merging fields - [tninesling], [pull/1175]**
+
+  Field merging requires fields with the same response name to have identical
+  arguments. List arguments of different lengths, such as
+  `{ f(a: [1]) f(a: [1, 2]) }`, were treated as identical when one list was a
+  prefix of the other. They are now reported as conflicting arguments.
+  Documents that were previously valid may now fail validation.
+
+- **Do not treat a `null` variable default as satisfying a non-null position - [tninesling], [pull/1175]**
+
+  A nullable variable may be used where a non-null value is expected only if
+  it has a default value that is not `null`. A `null` default counted as a
+  default, so `query ($v: Int = null) { g(x: $v) }` with `x: Int!` was
+  accepted. It is now rejected with the existing variable usage error.
+  Documents that were previously valid may now fail validation.
+
+[tninesling]: https://github.com/tninesling
+[pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
+
+# [1.33.2](https://crates.io/crates/apollo-compiler/1.33.2) - 2026-12-09
+
+## Fixes
+
+- **Coerce `ID` variables above `i64::MAX` - [dariuszkuc], [pull/1177]**
+
+  `coerce_variable_values` rejected integer `ID` values that only fit in a
+  `u64`, such as `9223372036854775808`. Integer literals of any size were
+  already accepted for `ID`, so variables now accept integers up to `u64::MAX`.
+
 - **Show schema labels in errors from building executable documents and field sets - [Pajn], [pull/1158]**
 
   Errors from building an executable document or field set can point into the
@@ -34,38 +74,53 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The built document's or field set's own `sources` field still contains only
   its own files.
 
-- **Reject duplicate fields in input object values - [tninesling], [pull/1175]**
+- **Count reused fragments in the introspection depth check - [tninesling], [pull/1171]**
 
-  The spec's Input Object Field Uniqueness rule requires each field in an
-  input object value to be provided at most once. Values like
-  `{ f(o: { a: 1, a: 2 }) }` were accepted before and are now rejected with a
-  new validation error. This applies to field and directive arguments and to
-  variable default values, at any nesting depth, including object values
-  passed to custom scalars. Documents that were previously valid may now fail
-  validation.
+  A fragment spread for the second time was counted as shallower than it is,
+  so an introspection query could nest lists through reused fragments past the
+  depth limit that the same query written inline would hit. Reused fragments
+  now count the same as inline selections.
 
-- **Compare list and object argument values fully when merging fields - [tninesling], [pull/1175]**
+- **Validate each fragment definition once per document - [tninesling], [pull/1172]**
 
-  Field merging requires fields with the same response name to have identical
-  arguments. List arguments of different lengths, such as
-  `{ f(a: [1]) f(a: [1, 2]) }`, were treated as identical when one list was a
-  prefix of the other, and an object argument with a duplicated field could
-  compare equal to one with a different set of fields. Both cases are now
-  reported as conflicting arguments. Documents that were previously valid may
-  now fail validation.
+  Fragment definitions were validated again for every operation that spread
+  them, so a document with many operations sharing a fragment reported each of
+  the fragment's errors once per operation and repeated the fragment cycle
+  check each time. Fragment definitions are now validated once. Variable usages
+  inside fragments still depend on the operation and are checked against each
+  operation's variable definitions as before.
 
-- **Do not treat a `null` variable default as satisfying a non-null position - [tninesling], [pull/1175]**
+- **Speed up the recursive directive definition check - [tninesling], [pull/1173]**
 
-  A nullable variable may be used where a non-null value is expected only if
-  it has a default value that is not `null`. A `null` default counted as a
-  default, so `query ($v: Int = null) { g(x: $v) }` with `x: Int!` was
-  accepted. It is now rejected with the existing variable usage error.
-  Documents that were previously valid may now fail validation.
+  Validating a directive definition explored each input type once for every path
+  that reached it through the directive's arguments. When input types referenced
+  the same type through several fields, this grew exponentially with the depth of
+  the chain. Each type and directive is now explored once per directive
+  definition.
 
+  The "too much nesting" error now only applies to the first path that reaches a
+  type, so some schemas with a deep chain to an already explored type are now
+  accepted.
+
+- **Speed up the input object cycle check - [tninesling], [pull/1174]**
+
+  The check for input objects that reference themselves walked every path
+  through the schema. If each type in a chain points at the next one through
+  two fields, the paths double at every level, so a few dozen types could take
+  minutes to validate. It now skips input objects it has already checked.
+
+  Cycle errors are unchanged. Schemas with a very deep chain and a separate
+  cycle may no longer get a "too much nesting" error for the chain.
+
+[dariuszkuc]: https://github.com/dariuszkuc
 [Pajn]: https://github.com/Pajn
 [tninesling]: https://github.com/tninesling
 [pull/1158]: https://github.com/apollographql/apollo-rs/pull/1158
-[pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
+[pull/1171]: https://github.com/apollographql/apollo-rs/pull/1171
+[pull/1172]: https://github.com/apollographql/apollo-rs/pull/1172
+[pull/1173]: https://github.com/apollographql/apollo-rs/pull/1173
+[pull/1174]: https://github.com/apollographql/apollo-rs/pull/1174
+[pull/1177]: https://github.com/apollographql/apollo-rs/pull/1177
 
 # [1.33.1](https://crates.io/crates/apollo-compiler/1.33.1) - 2026-10-15
 
