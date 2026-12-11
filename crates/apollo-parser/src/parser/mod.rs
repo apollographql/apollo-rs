@@ -19,6 +19,7 @@ pub use language::SyntaxNode;
 pub use language::SyntaxNodeChildren;
 pub use language::SyntaxNodePtr;
 pub use language::SyntaxToken;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::rc::Rc;
@@ -117,6 +118,18 @@ enum PendingToken<'input> {
 ///
 /// Defaulting to around a quarter of that, to keep a comfortable safety margin.
 const DEFAULT_RECURSION_LIMIT: usize = 500;
+const MAX_TOKEN_TEXT_IN_MESSAGE: usize = 256;
+
+fn abbreviated(data: &str) -> Cow<'_, str> {
+    if data.len() <= MAX_TOKEN_TEXT_IN_MESSAGE {
+        return Cow::Borrowed(data);
+    }
+    let mut end = MAX_TOKEN_TEXT_IN_MESSAGE;
+    while !data.is_char_boundary(end) {
+        end -= 1;
+    }
+    Cow::Owned(format!("{}…", &data[..end]))
+}
 
 impl<'input> Parser<'input> {
     /// Create a new instance of a parser given an input string.
@@ -363,7 +376,7 @@ impl<'input> Parser<'input> {
             let message = format!("expected {kind:?}, got EOF");
             Error::eof(message, index)
         } else {
-            let message = format!("expected {kind:?}, got {data}");
+            let message = format!("expected {kind:?}, got {}", abbreviated(data));
             Error::with_loc(message, data.to_string(), index)
         };
 
@@ -379,7 +392,7 @@ impl<'input> Parser<'input> {
         // in an early termination which will cause the parser to
         // report "errors" which aren't really errors and thus
         // must be ignored.
-        if self.accept_errors {
+        if self.accept_errors && self.errors.last() != Some(&err) {
             self.errors.push(err);
         }
     }
@@ -613,6 +626,19 @@ mod tests {
     use crate::Parser;
     use crate::SyntaxTree;
     use expect_test::expect;
+
+    #[test]
+    fn nested_errors_at_one_long_token_are_reported_once() {
+        let long_string = format!("\"{}\"", "é".repeat(5_000));
+        let source = format!("{{ a {{ b {{ c {long_string}");
+        let cst = Parser::new(&source).parse();
+        let messages: Vec<_> = cst.errors().map(|error| error.message()).collect();
+
+        assert_eq!(messages.len(), 2);
+        assert!(messages[0].starts_with("expected R_CURLY, got \"é"));
+        assert!(messages[0].len() < 1_000);
+        assert_eq!(messages[1], "expected definition");
+    }
 
     #[test]
     fn limited_mid_node() {

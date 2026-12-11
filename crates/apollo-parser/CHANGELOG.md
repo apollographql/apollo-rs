@@ -16,6 +16,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Maintenance
+
+- **Deduplicate repeated syntax errors - [tninesling]**
+
+  Nested constructs that fail at the same token now report one error, not one
+  per nesting level. "expected X, got Y" messages show at most the first 256
+  bytes of the token.
+
+[tninesling]: https://github.com/tninesling
+
 # [0.8.7](https://crates.io/crates/apollo-parser/0.8.7) - 2026-10-15
 
 ## Features

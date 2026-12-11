@@ -49,8 +49,6 @@
 - ERROR@22:23 "expected item type" ]
 - ERROR@23:24 "expected R_BRACK, got  "  
 - ERROR@60:64 "expected R_BRACK, got Type" Type
-- ERROR@60:64 "expected R_BRACK, got Type" Type
-- ERROR@60:64 "expected R_BRACK, got Type" Type
 - ERROR@64:65 "expected a type" ]
 - ERROR@64:65 "expected R_CURLY, got ]" ]
 - ERROR@64:65 "expected a StringValue, Name or OperationDefinition" ]
