@@ -86,3 +86,13 @@ type Query {
     let errors = result.unwrap_err();
     assert!(!format!("{errors}").is_empty());
 }
+
+#[test]
+fn errors_after_an_invalid_list_type() {
+    let result = Parser::new().parse_mixed_validate(
+        "type Query { a: [\"\"]\nb:\n#é\nUndefined }",
+        "test.graphql",
+    );
+    let errors = result.unwrap_err();
+    assert!(!format!("{errors}").is_empty());
+}
