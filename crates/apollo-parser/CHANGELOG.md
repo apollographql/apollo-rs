@@ -30,6 +30,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   character. The token is now kept as an `ERROR` token, like other rejected
   tokens.
 
+- **Report the token limit error at the end of the input - [tninesling]**
+
+  When the token limit was reached on the last token of the input, the error
+  was reported one byte before the end of the source. If the source ended in
+  a multi-byte character, that offset was inside the character and rendering
+  the error could panic. The error is now reported at the end of the input.
+
 [tninesling]: https://github.com/tninesling
 
 # [0.8.7](https://crates.io/crates/apollo-parser/0.8.7) - 2026-10-15

@@ -96,3 +96,13 @@ fn errors_after_an_invalid_list_type() {
     let errors = result.unwrap_err();
     assert!(!format!("{errors}").is_empty());
 }
+
+#[test]
+fn token_limit_reached_after_a_trailing_multibyte_char() {
+    let source = format!("{{a}}{}#é", ",".repeat(14_996));
+    let result = Parser::new()
+        .token_limit(15_000)
+        .parse_ast(&source, "test.graphql");
+    let errors = result.unwrap_err().errors;
+    assert!(!format!("{errors}").is_empty());
+}
