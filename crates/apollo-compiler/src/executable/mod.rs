@@ -322,10 +322,10 @@ pub(crate) struct ConflictingFieldArgument {
     pub(crate) alias: Name,
     pub(crate) original_location: Option<SourceSpan>,
     pub(crate) original_coordinate: FieldArgumentCoordinate,
-    pub(crate) original_value: Option<Value>,
+    pub(crate) original_value: Option<Node<Value>>,
     pub(crate) conflicting_location: Option<SourceSpan>,
     pub(crate) conflicting_coordinate: FieldArgumentCoordinate,
-    pub(crate) conflicting_value: Option<Value>,
+    pub(crate) conflicting_value: Option<Node<Value>>,
 }
 
 #[derive(thiserror::Error, Debug, Clone)]
