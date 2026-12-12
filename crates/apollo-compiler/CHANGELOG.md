@@ -4,6 +4,17 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Maintenance
+
+- **Hash repeated arguments without cancelling them out - [tninesling]**
+
+  The order-independent hash for arguments combined items with XOR, so an
+  item listed twice contributed nothing.
+
+[tninesling]: https://github.com/tninesling
+
 # [2.0.0-beta.3](https://crates.io/crates/apollo-compiler/2.0.0-beta.3) - 2026-12-09
 
 > Important: 1 breaking change below, indicated by **BREAKING**
