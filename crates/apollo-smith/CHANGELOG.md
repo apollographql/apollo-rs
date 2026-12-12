@@ -18,6 +18,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Do not generate input object default values that form a cycle - [tninesling]**
+
+  Input object extensions no longer give a default value to fields whose type
+  is an input object, so generated schemas keep passing validation.
+
+[tninesling]: https://github.com/tninesling
+
 # [0.17.0-beta.3](https://crates.io/crates/apollo-smith/0.17.0-beta.3) - 2026-12-09
 
 ## BREAKING

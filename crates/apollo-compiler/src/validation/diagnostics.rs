@@ -318,6 +318,11 @@ pub(crate) enum DiagnosticData {
         name: Name,
         trace: Vec<Node<ast::InputValueDefinition>>,
     },
+    #[error("`{name}` input object has default values that form a cycle")]
+    InputObjectDefaultValueCycle {
+        name: Name,
+        trace: Vec<(TypeAttributeCoordinate, Option<SourceSpan>)>,
+    },
     #[error("`{name}` fragment cannot reference itself")]
     RecursiveFragmentDefinition {
         /// Source location of just the "fragment FragName" part.
@@ -543,6 +548,18 @@ impl DiagnosticData {
                 report.with_label_opt(main_location, "cyclical input object definition");
                 // The cycle is between types, so label each field with the type it requires.
                 label_recursive_trace(report, trace, name, |field| field.ty.inner_named_type());
+            }
+            DiagnosticData::InputObjectDefaultValueCycle { trace, .. } => {
+                report.with_label_opt(main_location, "input object with cyclical default values");
+                for pair in trace.windows(2) {
+                    let [(coordinate, location), (next, _)] = pair else {
+                        continue;
+                    };
+                    report.with_label_opt(
+                        *location,
+                        format_args!("`{coordinate}` uses the default value of `{next}` here"),
+                    );
+                }
             }
             DiagnosticData::RecursiveFragmentDefinition {
                 head_location,
