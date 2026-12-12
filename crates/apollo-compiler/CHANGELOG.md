@@ -17,6 +17,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 ## Documentation-->
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Maintenance
+
+- **Copy input objects once in variable coercion - [tninesling]**
+
+  `coerce_variable_values` cloned each input object before coercing its
+  fields, so nested objects were copied once per level. Each value is now
+  copied once.
+
+[tninesling]: https://github.com/tninesling
+
 # [1.33.2](https://crates.io/crates/apollo-compiler/1.33.2) - 2026-12-09
 
 ## Fixes
