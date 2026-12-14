@@ -599,3 +599,31 @@ fn nested_variable_usages_are_checked() {
     "#]];
     expected.assert_eq(&errors.to_string());
 }
+
+#[test]
+fn null_default_value_does_not_satisfy_non_null_position() {
+    let schema = apollo_compiler::Schema::parse_and_validate(
+        "type Query { g(x: Int!): Int }",
+        "schema.graphql",
+    )
+    .unwrap();
+    let errors = apollo_compiler::ExecutableDocument::parse_and_validate(
+        &schema,
+        "query A($v: Int = null) { g(x: $v) } query B($v: Int = 1) { g(x: $v) }",
+        "query.graphql",
+    )
+    .expect_err("a null default must not make a nullable variable non-null")
+    .errors;
+    let expected = expect_test::expect![[r#"
+        Error: variable `$v` of type `Int` cannot be used for argument `x` of type `Int!`
+           ╭─[ query.graphql:1:32 ]
+           │
+         1 │ query A($v: Int = null) { g(x: $v) } query B($v: Int = 1) { g(x: $v) }
+           │         ───────┬──────         ─┬  
+           │                ╰─────────────────── variable `$v` of type `Int` is declared here
+           │                                 │  
+           │                                 ╰── variable `$v` used here
+        ───╯
+    "#]];
+    expected.assert_eq(&errors.to_string());
+}
