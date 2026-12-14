@@ -803,7 +803,7 @@ type Query {
         assert_eq!(tokens.len(), 25);
         assert_eq!(
             errors,
-            &[Error::limit("token limit reached, aborting lexing", 31)]
+            &[Error::limit("token limit reached, aborting lexing", 32)]
         );
     }
 

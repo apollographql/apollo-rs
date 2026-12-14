@@ -48,8 +48,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   accepted. It is now rejected with the existing variable usage error.
   Documents that were previously valid may now fail validation.
 
+## Maintenance
+
+- **Share argument values in conflicting field argument diagnostics - [tninesling], [pull/1186]**
+
+  The diagnostic now references the argument values in the document instead of
+  copying them.
+
 [tninesling]: https://github.com/tninesling
 [pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
+[pull/1186]: https://github.com/apollographql/apollo-rs/pull/1186
 
 # [1.33.2](https://crates.io/crates/apollo-compiler/1.33.2) - 2026-12-09
 
