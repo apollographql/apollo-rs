@@ -63,7 +63,7 @@ impl<'a> Cursor<'a> {
             self.source.get(current..pos)
         } else {
             let current = self.index;
-            self.index = self.source.len() - 1;
+            self.index = self.source.len();
 
             self.source.get(current..)
         }
@@ -114,9 +114,9 @@ impl<'a> Cursor<'a> {
     pub(crate) fn drain(&mut self) -> &'a str {
         self.pending = None;
         let start = self.index;
-        self.index = self.source.len() - 1;
+        self.index = self.source.len();
 
-        self.source.get(start..=self.index).unwrap()
+        self.source.get(start..).unwrap()
     }
 
     /// Add error object to the cursor.
