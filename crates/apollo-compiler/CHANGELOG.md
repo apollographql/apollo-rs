@@ -29,6 +29,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   passed directly to an argument. Documents that relied on this may now fail
   validation.
 
+  Disallowed variable usage errors now point at the variable (`$v`) instead of
+  the whole argument (`x: $v`). A nested variable with the wrong named type now
+  gets the variable usage error instead of "expected value of type ...".
+
 ## Maintenance
 
 - **Copy input objects once in variable coercion - [tninesling], [pull/1187]**
