@@ -27,6 +27,12 @@ pub(crate) enum DiagnosticData {
         original_definition: Option<SourceSpan>,
         redefined_definition: Option<SourceSpan>,
     },
+    #[error("the input field `{name}` is provided multiple times")]
+    UniqueInputObjectField {
+        name: Name,
+        original_definition: Option<SourceSpan>,
+        redefined_definition: Option<SourceSpan>,
+    },
     #[error("the value `{name}` is defined multiple times")]
     UniqueInputValue {
         name: Name,
@@ -394,6 +400,23 @@ impl DiagnosticData {
                 );
                 report.with_help(format_args!(
                     "`{name}` argument must only be provided once."
+                ));
+            }
+            DiagnosticData::UniqueInputObjectField {
+                name,
+                original_definition,
+                redefined_definition,
+            } => {
+                report.with_label_opt(
+                    *original_definition,
+                    format_args!("previously provided `{name}` here"),
+                );
+                report.with_label_opt(
+                    *redefined_definition,
+                    format_args!("`{name}` provided again here"),
+                );
+                report.with_help(format_args!(
+                    "`{name}` field must only be provided once in an input object."
                 ));
             }
             DiagnosticData::UniqueInputValue {
