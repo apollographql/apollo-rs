@@ -8,13 +8,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Features
 
-- **Validate that input object default values do not form a cycle - [tninesling]**
+- **Validate that input object default values do not form a cycle - [tninesling], [pull/1191]**
 
   Schema validation now implements the spec's
   [`InputObjectDefaultValueHasCycle()`](https://spec.graphql.org/September2026/#InputObjectDefaultValueHasCycle())
   rule. A schema like `input A { a: A = {} }` is reported as invalid.
 
+## Maintenance
+
+- **Copy input objects once in variable coercion - [tninesling], [pull/1188]**
+
+  `coerce_variable_values` cloned each input object before coercing its
+  fields, so nested objects were copied once per level. Each value is now
+  copied once.
+
 [tninesling]: https://github.com/tninesling
+[pull/1188]: https://github.com/apollographql/apollo-rs/pull/1188
+[pull/1191]: https://github.com/apollographql/apollo-rs/pull/1191
 
 # [2.0.0-beta.3](https://crates.io/crates/apollo-compiler/2.0.0-beta.3) - 2026-12-09
 
