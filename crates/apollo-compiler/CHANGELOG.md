@@ -14,6 +14,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   [`InputObjectDefaultValueHasCycle()`](https://spec.graphql.org/September2026/#InputObjectDefaultValueHasCycle())
   rule. A schema like `input A { a: A = {} }` is reported as invalid.
 
+## Fixes
+
+- **Limit nesting depth in input coercion - [tninesling], [pull/1192]**
+
+  Coercion now returns an error when an input value, including the default
+  values it pulls in, nests more than 128 levels deep.
+
 ## Maintenance
 
 - **Copy input objects once in variable coercion - [tninesling], [pull/1188]**
@@ -31,6 +38,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [pull/1188]: https://github.com/apollographql/apollo-rs/pull/1188
 [pull/1190]: https://github.com/apollographql/apollo-rs/pull/1190
 [pull/1191]: https://github.com/apollographql/apollo-rs/pull/1191
+[pull/1192]: https://github.com/apollographql/apollo-rs/pull/1192
 
 # [2.0.0-beta.3](https://crates.io/crates/apollo-compiler/2.0.0-beta.3) - 2026-12-09
 
