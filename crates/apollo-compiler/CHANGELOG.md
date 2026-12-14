@@ -17,7 +17,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 ## Documentation-->
 
-# [x.x.x] (unreleased) - 2026-mm-dd
+# [1.34.0](https://crates.io/crates/apollo-compiler/1.34.0) - 2026-12-14
+
+> Validation is stricter in this release. Each fix below enforces a rule
+> from the October 2021 spec that apollo-compiler 1.x targets but did not
+> fully implement. Documents that validated before, and schemas with
+> duplicate input object fields in directive arguments, may now fail
+> validation.
 
 ## Fixes
 
@@ -66,6 +72,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 # [1.33.3](https://crates.io/crates/apollo-compiler/1.33.3) - 2026-12-14
 
+## Fixes
+
+- **Require apollo-parser 0.8.8 - [tninesling], [pull/1193]**
+
+  apollo-parser 0.8.8 fixes two bugs that could place a diagnostic's span in
+  the wrong spot, sometimes inside a multi-byte character. Formatting such a
+  diagnostic as a report, with `Display`, `Debug` or `to_report`, could panic.
+  `to_json` and `line_column_range` did not panic, but could return the wrong
+  location. See the
+  [apollo-parser 0.8.8 release](https://github.com/apollographql/apollo-rs/releases/tag/apollo-parser%400.8.8).
+
 ## Maintenance
 
 - **Copy input objects once in variable coercion - [tninesling], [pull/1187]**
@@ -82,6 +99,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [tninesling]: https://github.com/tninesling
 [pull/1186]: https://github.com/apollographql/apollo-rs/pull/1186
 [pull/1187]: https://github.com/apollographql/apollo-rs/pull/1187
+[pull/1193]: https://github.com/apollographql/apollo-rs/pull/1193
 
 # [1.33.2](https://crates.io/crates/apollo-compiler/1.33.2) - 2026-12-09
 
