@@ -18,7 +18,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
-# [x.x.x] (unreleased) - 2026-mm-dd
+# [0.17.0-beta.4](https://crates.io/crates/apollo-smith/0.17.0-beta.4) - 2026-12-14
 
 ## Fixes
 
