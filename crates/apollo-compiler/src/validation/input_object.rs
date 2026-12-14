@@ -1,6 +1,8 @@
 use crate::ast;
 use crate::collections::HashMap;
+use crate::collections::IndexSet;
 use crate::schema::validation::BuiltInScalars;
+use crate::schema::ExtendedType;
 use crate::schema::InputObjectType;
 use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::CycleError;
@@ -9,6 +11,7 @@ use crate::validation::RecursionGuard;
 use crate::validation::RecursionStack;
 use crate::Name;
 use crate::Node;
+use std::collections::VecDeque;
 
 // Implements [Circular References](https://spec.graphql.org/October2021/#sec-Input-Objects.Circular-References)
 // part of the input object validation spec.
@@ -146,6 +149,260 @@ pub(crate) fn validate_input_object_definition(
             },
         );
     }
+}
+
+/// Validates GraphQL Section 3.10 Input Objects — Type Validation Rule 4:
+/// no input object field default value may reference itself cyclically through
+/// omitted nested fields during input coercion.
+pub(crate) fn validate_input_object_default_cycles(
+    diagnostics: &mut DiagnosticList,
+    schema: &crate::Schema,
+) {
+    struct DefaultFieldNode<'a> {
+        type_name: &'a Name,
+        field_name: &'a Name,
+        field_def: &'a Node<ast::InputValueDefinition>,
+    }
+
+    let mut nodes: Vec<DefaultFieldNode<'_>> = Vec::new();
+    let mut node_index: HashMap<(&Name, &Name), usize> = HashMap::default();
+
+    for (type_name, ty) in &schema.types {
+        if let ExtendedType::InputObject(input_obj) = ty {
+            for (field_name, field_def) in &input_obj.fields {
+                if field_def.default_value.is_some() {
+                    let idx = nodes.len();
+                    nodes.push(DefaultFieldNode {
+                        type_name,
+                        field_name,
+                        field_def: &field_def.node,
+                    });
+                    node_index.insert((type_name, field_name), idx);
+                }
+            }
+        }
+    }
+
+    if nodes.is_empty() {
+        return;
+    }
+
+    // Build directed dependency graph: edge u -> v means coercing u's literal
+    // default value requires expanding v's default value (because v is omitted).
+    let mut adj: Vec<Vec<usize>> = Vec::with_capacity(nodes.len());
+    for node in &nodes {
+        let mut deps = IndexSet::default();
+        if let Some(default_value) = &node.field_def.default_value {
+            collect_default_dependencies(
+                schema,
+                &node_index,
+                &node.field_def.ty,
+                default_value,
+                &mut deps,
+                0,
+            );
+        }
+        adj.push(deps.into_iter().collect());
+    }
+
+    // Find all nodes belonging to at least one cycle via iterative Tarjan SCC (O(V + E)).
+    let scc_of = tarjan_sccs(&adj);
+    let mut scc_sizes = vec![0usize; nodes.len()];
+    for &scc in &scc_of {
+        scc_sizes[scc] += 1;
+    }
+
+    for (u, node) in nodes.iter().enumerate() {
+        let in_cycle = scc_sizes[scc_of[u]] > 1 || adj[u].contains(&u);
+        if !in_cycle {
+            continue;
+        }
+        let trace_indices = shortest_cycle_from(u, &adj, &scc_of);
+        let trace = trace_indices
+            .into_iter()
+            .map(|idx| nodes[idx].field_def.clone())
+            .collect();
+        let loc = node
+            .field_def
+            .default_value
+            .as_ref()
+            .and_then(|v| v.location())
+            .or_else(|| node.field_def.location());
+        diagnostics.push(
+            loc,
+            DiagnosticData::RecursiveInputObjectFieldDefault {
+                name: node.type_name.clone(),
+                field: node.field_name.clone(),
+                trace,
+            },
+        );
+    }
+}
+
+const MAX_DEFAULT_AST_DEPTH: usize = 512;
+
+fn collect_default_dependencies<'a>(
+    schema: &'a crate::Schema,
+    node_index: &HashMap<(&'a Name, &'a Name), usize>,
+    ty: &ast::Type,
+    value: &Node<ast::Value>,
+    deps: &mut IndexSet<usize>,
+    depth: usize,
+) {
+    if depth >= MAX_DEFAULT_AST_DEPTH || value.is_null() {
+        return;
+    }
+    match ty {
+        ast::Type::List(inner) | ast::Type::NonNullList(inner) => {
+            if let Some(items) = value.as_list() {
+                for item in items {
+                    collect_default_dependencies(schema, node_index, inner, item, deps, depth + 1);
+                }
+            } else {
+                // Singleton-to-list coercion expands the single value as a list element.
+                collect_default_dependencies(schema, node_index, inner, value, deps, depth + 1);
+            }
+        }
+        ast::Type::Named(ty_name) | ast::Type::NonNullNamed(ty_name) => {
+            let Some(input_obj) = schema.get_input_object(ty_name) else {
+                return;
+            };
+            let Some(entries) = value.as_object() else {
+                return;
+            };
+            for (sub_name, sub_def) in &input_obj.fields {
+                let mut provided = false;
+                for (entry_key, entry_val) in entries {
+                    if entry_key == sub_name {
+                        provided = true;
+                        collect_default_dependencies(
+                            schema,
+                            node_index,
+                            &sub_def.ty,
+                            entry_val,
+                            deps,
+                            depth + 1,
+                        );
+                    }
+                }
+                if !provided {
+                    if let Some(&target) = node_index.get(&(&input_obj.name, sub_name)) {
+                        deps.insert(target);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Iterative Tarjan's strongly connected components algorithm.
+/// Returns `scc_id` per vertex in `0..adj.len()`.
+fn tarjan_sccs(adj: &[Vec<usize>]) -> Vec<usize> {
+    let n = adj.len();
+    let mut index_counter = 0usize;
+    let mut indices = vec![usize::MAX; n];
+    let mut lowlink = vec![0usize; n];
+    let mut on_stack = vec![false; n];
+    let mut tarjan_stack: Vec<usize> = Vec::new();
+    let mut scc_of = vec![0usize; n];
+    let mut scc_count = 0usize;
+
+    // Explicit DFS stack of (vertex, next_neighbor_index) to avoid recursion stack overflow.
+    let mut call_stack: Vec<(usize, usize)> = Vec::new();
+
+    for start in 0..n {
+        if indices[start] != usize::MAX {
+            continue;
+        }
+        indices[start] = index_counter;
+        lowlink[start] = index_counter;
+        index_counter += 1;
+        tarjan_stack.push(start);
+        on_stack[start] = true;
+        call_stack.push((start, 0));
+
+        while let Some((v, next_edge)) = call_stack.last_mut() {
+            let v = *v;
+            if *next_edge < adj[v].len() {
+                let w = adj[v][*next_edge];
+                *next_edge += 1;
+                if indices[w] == usize::MAX {
+                    indices[w] = index_counter;
+                    lowlink[w] = index_counter;
+                    index_counter += 1;
+                    tarjan_stack.push(w);
+                    on_stack[w] = true;
+                    call_stack.push((w, 0));
+                } else if on_stack[w] && indices[w] < lowlink[v] {
+                    lowlink[v] = indices[w];
+                }
+            } else {
+                call_stack.pop();
+                if let Some(&(parent, _)) = call_stack.last() {
+                    if lowlink[v] < lowlink[parent] {
+                        lowlink[parent] = lowlink[v];
+                    }
+                }
+                if lowlink[v] == indices[v] {
+                    while let Some(w) = tarjan_stack.pop() {
+                        on_stack[w] = false;
+                        scc_of[w] = scc_count;
+                        if w == v {
+                            break;
+                        }
+                    }
+                    scc_count += 1;
+                }
+            }
+        }
+    }
+
+    scc_of
+}
+
+/// Finds a shortest cycle starting and ending at `start` (excluding the repeated `start`
+/// at the end, starting with `start` itself) restricted to `start`'s SCC.
+fn shortest_cycle_from(start: usize, adj: &[Vec<usize>], scc_of: &[usize]) -> Vec<usize> {
+    if adj[start].contains(&start) {
+        return vec![start];
+    }
+    let target_scc = scc_of[start];
+    let mut parent: Vec<Option<usize>> = vec![None; adj.len()];
+    let mut visited = vec![false; adj.len()];
+    let mut queue = VecDeque::new();
+
+    for &next in &adj[start] {
+        if scc_of[next] == target_scc && !visited[next] {
+            visited[next] = true;
+            parent[next] = Some(start);
+            queue.push_back(next);
+        }
+    }
+
+    while let Some(v) = queue.pop_front() {
+        for &w in &adj[v] {
+            if w == start {
+                let mut path = vec![v];
+                let mut cur = v;
+                while let Some(p) = parent[cur] {
+                    path.push(p);
+                    if p == start {
+                        break;
+                    }
+                    cur = p;
+                }
+                path.reverse();
+                return path;
+            }
+            if scc_of[w] == target_scc && !visited[w] {
+                visited[w] = true;
+                parent[w] = Some(v);
+                queue.push_back(w);
+            }
+        }
+    }
+
+    vec![start]
 }
 
 pub(crate) fn validate_argument_definitions(

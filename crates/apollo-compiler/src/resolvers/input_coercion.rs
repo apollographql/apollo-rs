@@ -15,6 +15,7 @@ use crate::schema::ExtendedType;
 use crate::schema::FieldDefinition;
 use crate::validation::SuspectedValidationBug;
 use crate::validation::Valid;
+use crate::Name;
 use crate::Node;
 use crate::Schema;
 
@@ -38,19 +39,28 @@ pub(crate) fn coerce_variable_values(
     values: &JsonMap,
 ) -> Result<Valid<JsonMap>, InputCoercionError> {
     let mut coerced_values = JsonMap::new();
+    let mut active_defaults = Vec::new();
     for variable_def in &operation.variables {
         let name = variable_def.name.as_str();
         if let Some((key, value)) = values.get_key_value(name) {
-            let value = coerce_variable_value(
+            let value = coerce_variable_value_inner(
                 schema,
                 &format_args!("variable {name}"),
                 &variable_def.ty,
                 value,
+                &mut active_defaults,
             )?;
             coerced_values.insert(key.clone(), value);
         } else if let Some(default) = &variable_def.default_value {
-            let value =
-                graphql_value_to_json(&format_args!("default value of variable {name}"), default)?;
+            let description = format_args!("default value of variable {name}");
+            let value = graphql_value_to_json(&description, default)?;
+            let value = coerce_variable_value_inner(
+                schema,
+                &description,
+                &variable_def.ty,
+                &value,
+                &mut active_defaults,
+            )?;
             coerced_values.insert(name, value);
         } else if variable_def.ty.is_non_null() {
             return Err(InputCoercionError::ValueError {
@@ -68,11 +78,12 @@ pub(crate) fn coerce_variable_values(
     Ok(Valid(coerced_values))
 }
 
-fn coerce_variable_value(
-    schema: &Valid<Schema>,
+fn coerce_variable_value_inner<'a>(
+    schema: &'a Valid<Schema>,
     description: &std::fmt::Arguments<'_>,
-    ty: &Type,
+    ty: &'a Type,
     value: &JsonValue,
+    active_defaults: &mut Vec<(&'a Name, &'a Name)>,
 ) -> Result<JsonValue, InputCoercionError> {
     if value.is_null() {
         if ty.is_non_null() {
@@ -93,7 +104,9 @@ fn coerce_variable_value(
                 // If not an array, treat the value as an array of size one:
                 .unwrap_or(std::slice::from_ref(value))
                 .iter()
-                .map(|item| coerce_variable_value(schema, description, inner, item))
+                .map(|item| {
+                    coerce_variable_value_inner(schema, description, inner, item, active_defaults)
+                })
                 .collect();
         }
         Type::Named(ty_name) | Type::NonNullNamed(ty_name) => ty_name,
@@ -181,18 +194,36 @@ fn coerce_variable_value(
                 let mut object = object.clone();
                 for (field_name, field_def) in &ty_def.fields {
                     if let Some(field_value) = object.get_mut(field_name.as_str()) {
-                        *field_value = coerce_variable_value(
+                        *field_value = coerce_variable_value_inner(
                             schema,
                             &format_args!("input field {ty_name}.{field_name}"),
                             &field_def.ty,
                             field_value,
+                            active_defaults,
                         )?
                     } else if let Some(default) = &field_def.default_value {
-                        let default = graphql_value_to_json(
-                            &format_args!("input field {ty_name}.{field_name}"),
-                            default,
-                        )?;
-                        object.insert(field_name.as_str(), default);
+                        let key = (&ty_def.name, field_name);
+                        if active_defaults.contains(&key) {
+                            return Err(SuspectedValidationBug {
+                                message: format!(
+                                    "cyclical default value for input field {ty_name}.{field_name}"
+                                ),
+                                location: field_def.location(),
+                            }
+                            .into());
+                        }
+                        let field_description = format_args!("input field {ty_name}.{field_name}");
+                        let default_json = graphql_value_to_json(&field_description, default)?;
+                        active_defaults.push(key);
+                        let coerced = coerce_variable_value_inner(
+                            schema,
+                            &field_description,
+                            &field_def.ty,
+                            &default_json,
+                            active_defaults,
+                        );
+                        active_defaults.pop();
+                        object.insert(field_name.as_str(), coerced?);
                     } else if field_def.ty.is_non_null() {
                         return Err(InputCoercionError::ValueError {
                             message: format!("Missing value for non-null input object field {ty_name}.{field_name}"),
@@ -301,12 +332,13 @@ pub(crate) fn coerce_argument_values(
             }
         }
         if let Some(default) = &arg_def.default_value {
-            let value = graphql_value_to_json(&format_args!("argument {arg_name}"), default)
-                .map_err(|err| {
-                    ctx.errors
-                        .push(err.into_field_error(path, &ctx.document.sources));
-                    PropagateNull
-                })?;
+            let value = coerce_argument_value(
+                ctx,
+                path,
+                &format_args!("argument {arg_name}"),
+                &arg_def.ty,
+                default,
+            )?;
             coerced_values.insert(arg_def.name.as_str(), value);
             continue;
         }
@@ -329,6 +361,18 @@ fn coerce_argument_value(
     description: &std::fmt::Arguments<'_>,
     ty: &Type,
     value: &Node<Value>,
+) -> Result<JsonValue, PropagateNull> {
+    let mut active_defaults = Vec::new();
+    coerce_argument_value_inner(ctx, path, description, ty, value, &mut active_defaults)
+}
+
+fn coerce_argument_value_inner(
+    ctx: &mut ExecutionContext<'_>,
+    path: LinkedPath<'_>,
+    description: &std::fmt::Arguments<'_>,
+    ty: &Type,
+    value: &Node<Value>,
+    active_defaults: &mut Vec<(Name, Name)>,
 ) -> Result<JsonValue, PropagateNull> {
     if value.is_null() {
         if ty.is_non_null() {
@@ -376,7 +420,16 @@ fn coerce_argument_value(
                 // If not an array, treat the value as an array of size one:
                 .unwrap_or(std::slice::from_ref(value))
                 .iter()
-                .map(|item| coerce_argument_value(ctx, path, description, inner_ty, item))
+                .map(|item| {
+                    coerce_argument_value_inner(
+                        ctx,
+                        path,
+                        description,
+                        inner_ty,
+                        item,
+                        active_defaults,
+                    )
+                })
                 .collect();
         }
         Type::Named(ty_name) | Type::NonNullNamed(ty_name) => ty_name,
@@ -412,25 +465,40 @@ fn coerce_argument_value(
                 let mut coerced_object = JsonMap::new();
                 for (field_name, field_def) in &ty_def.fields {
                     if let Some(field_value) = object.get(field_name) {
-                        let coerced_value = coerce_argument_value(
+                        let coerced_value = coerce_argument_value_inner(
                             ctx,
                             path,
                             &format_args!("input field {ty_name}.{field_name}"),
                             &field_def.ty,
                             field_value,
+                            active_defaults,
                         )?;
                         coerced_object.insert(field_name.as_str(), coerced_value);
                     } else if let Some(default) = &field_def.default_value {
-                        let default = graphql_value_to_json(
+                        let key = (ty_def.name.clone(), field_name.clone());
+                        if active_defaults.contains(&key) {
+                            ctx.errors.push(
+                                SuspectedValidationBug {
+                                    message: format!(
+                                        "cyclical default value for input field {ty_name}.{field_name}"
+                                    ),
+                                    location: field_def.location(),
+                                }
+                                .into_field_error(&ctx.document.sources, path),
+                            );
+                            return Err(PropagateNull);
+                        }
+                        active_defaults.push(key);
+                        let coerced = coerce_argument_value_inner(
+                            ctx,
+                            path,
                             &format_args!("input field {ty_name}.{field_name}"),
+                            &field_def.ty,
                             default,
-                        )
-                        .map_err(|err| {
-                            ctx.errors
-                                .push(err.into_field_error(path, &ctx.document.sources));
-                            PropagateNull
-                        })?;
-                        coerced_object.insert(field_name.as_str(), default);
+                            active_defaults,
+                        );
+                        active_defaults.pop();
+                        coerced_object.insert(field_name.as_str(), coerced?);
                     } else if field_def.ty.is_non_null() {
                         ctx.errors.push(GraphQLError::field_error(
                             format!(
@@ -632,5 +700,241 @@ mod tests {
     #[test]
     fn fails_to_coerce_float_to_id() {
         coerce_id_variable(serde_json_bytes::json!(1.5)).unwrap_err();
+    }
+
+    #[test]
+    fn coerces_singleton_variable_default_to_list() {
+        let schema = Schema::parse_and_validate(
+            "type Query { hello(names: [String!], nested: [[String!]]): String }",
+            "schema.graphql",
+        )
+        .unwrap();
+        let doc = ExecutableDocument::parse_and_validate(
+            &schema,
+            r#"query($names: [String!] = "hello", $nested: [[String!]] = "world") {
+                hello(names: $names, nested: $nested)
+            }"#,
+            "query.graphql",
+        )
+        .unwrap();
+        let op = doc.operations.get(None).unwrap();
+        let values = coerce_variable_values(&schema, op, &JsonMap::new()).unwrap();
+        assert_eq!(
+            values.get("names"),
+            Some(&serde_json_bytes::json!(["hello"]))
+        );
+        assert_eq!(
+            values.get("nested"),
+            Some(&serde_json_bytes::json!([["world"]]))
+        );
+    }
+
+    #[test]
+    fn coerces_object_variable_default_with_field_defaults() {
+        let schema = Schema::parse_and_validate(
+            r#"
+            input GreetingInput {
+                name: String! = "hello"
+            }
+            type Query {
+                hello(input: GreetingInput): String
+            }
+            "#,
+            "schema.graphql",
+        )
+        .unwrap();
+        let doc = ExecutableDocument::parse_and_validate(
+            &schema,
+            "query($input: GreetingInput = {}) { hello(input: $input) }",
+            "query.graphql",
+        )
+        .unwrap();
+        let op = doc.operations.get(None).unwrap();
+        let values = coerce_variable_values(&schema, op, &JsonMap::new()).unwrap();
+        assert_eq!(
+            values.get("input"),
+            Some(&serde_json_bytes::json!({"name": "hello"}))
+        );
+    }
+
+    #[test]
+    fn coerces_nested_input_field_defaults() {
+        let schema = Schema::parse_and_validate(
+            r#"
+            input Inner {
+                names: [[String!]] = "hello"
+            }
+            input Outer {
+                inner: Inner = {}
+            }
+            type Query {
+                hello(input: Outer): String
+            }
+            "#,
+            "schema.graphql",
+        )
+        .unwrap();
+        let doc = ExecutableDocument::parse_and_validate(
+            &schema,
+            "query($input: Outer) { hello(input: $input) }",
+            "query.graphql",
+        )
+        .unwrap();
+        let op = doc.operations.get(None).unwrap();
+        let mut variables = JsonMap::new();
+        variables.insert("input", serde_json_bytes::json!({}));
+        let values = coerce_variable_values(&schema, op, &variables).unwrap();
+        assert_eq!(
+            values.get("input"),
+            Some(&serde_json_bytes::json!({"inner": {"names": [["hello"]]}}))
+        );
+    }
+
+    #[test]
+    fn rejects_cyclic_input_field_defaults_and_allows_terminating_ones() {
+        let cyclic_schemas = [
+            // Direct self-cycle via omitted field default
+            r#"
+            input R { next: R = {} }
+            type Query { q(r: R): String }
+            "#,
+            // Cycle through explicit outer object whose inner object omits the field
+            r#"
+            input R { next: R = { next: {} } }
+            type Query { q(r: R): String }
+            "#,
+            // Cycle inside a non-empty list default
+            r#"
+            input R { items: [R!]! = [{}] }
+            type Query { q(r: R): String }
+            "#,
+            // Cycle via singleton-to-list coercion on list default
+            r#"
+            input R { items: [R!]! = {} }
+            type Query { q(r: R): String }
+            "#,
+            // Mutual cycle across two input objects
+            r#"
+            input A { b: B = {} }
+            input B { a: A = {} }
+            type Query { q(a: A): String }
+            "#,
+            // Two fields on the same input object cycling via each other
+            r#"
+            input Pair {
+                a: Pair = { a: null }
+                b: Pair = { b: null }
+            }
+            type Query { q(p: Pair): String }
+            "#,
+        ];
+        for (idx, sdl) in cyclic_schemas.iter().enumerate() {
+            assert!(
+                Schema::parse_and_validate(*sdl, "cycle.graphql").is_err(),
+                "expected cyclic schema #{idx} to fail validation"
+            );
+        }
+
+        // Terminating recursive defaults must still validate and coerce cleanly.
+        let terminating_null = Schema::parse_and_validate(
+            r#"
+            input R { next: R = { next: null } }
+            type Query { q(r: R): String }
+            "#,
+            "ok_null.graphql",
+        )
+        .unwrap();
+        let doc = ExecutableDocument::parse_and_validate(
+            &terminating_null,
+            "query($r: R = {}) { q(r: $r) }",
+            "q.graphql",
+        )
+        .unwrap();
+        let values = coerce_variable_values(
+            &terminating_null,
+            doc.operations.get(None).unwrap(),
+            &JsonMap::new(),
+        )
+        .unwrap();
+        assert_eq!(
+            values.get("r"),
+            Some(&serde_json_bytes::json!({"next": {"next": null}}))
+        );
+
+        let terminating_list = Schema::parse_and_validate(
+            r#"
+            input R { children: [R!]! = [] }
+            type Query { q(r: R): String }
+            "#,
+            "ok_list.graphql",
+        )
+        .unwrap();
+        let doc = ExecutableDocument::parse_and_validate(
+            &terminating_list,
+            "query($r: R = {}) { q(r: $r) }",
+            "q.graphql",
+        )
+        .unwrap();
+        let values = coerce_variable_values(
+            &terminating_list,
+            doc.operations.get(None).unwrap(),
+            &JsonMap::new(),
+        )
+        .unwrap();
+        assert_eq!(
+            values.get("r"),
+            Some(&serde_json_bytes::json!({"children": []}))
+        );
+    }
+
+    #[test]
+    fn handles_deep_branching_acyclic_default_dag_without_exponential_blowup() {
+        let mut sdl = String::from("type Query { q(root: L0): String }\n");
+        for i in 0..25 {
+            let next = i + 1;
+            sdl.push_str(&format!(
+                "input L{i} {{ a: L{next} = {{}}, b: L{next} = {{}} }}\n"
+            ));
+        }
+        sdl.push_str("input L25 { leaf: Int = 1 }\n");
+        Schema::parse_and_validate(&sdl, "dag.graphql").unwrap();
+    }
+
+    #[test]
+    fn reports_default_cycle_only_for_fields_in_the_cycle() {
+        let sdl = r#"
+            input Wrapper { r: R = {} }
+            input R { next: R = {} }
+            type Query { q(w: Wrapper): String }
+        "#;
+        let err = Schema::parse_and_validate(sdl, "wrapper.graphql").unwrap_err();
+        let rendered = err.errors.to_string();
+        assert!(
+            rendered.contains("`R.next`"),
+            "unexpected error: {rendered}"
+        );
+        assert!(
+            !rendered.contains("`Wrapper.r`"),
+            "wrapper outside cycle should not be reported: {rendered}"
+        );
+    }
+
+    #[test]
+    fn coerce_variable_values_guards_against_unvalidated_cyclic_defaults() {
+        let schema = Schema::parse(
+            r#"
+            input R { next: R = {} }
+            type Query { q(r: R): String }
+            "#,
+            "unvalidated.graphql",
+        )
+        .unwrap();
+        let valid_schema = Valid::assume_valid(schema);
+        let doc =
+            ExecutableDocument::parse(&valid_schema, "query($r: R = {}) { q(r: $r) }", "q.graphql")
+                .unwrap();
+        let op = doc.operations.get(None).unwrap();
+        let err = coerce_variable_values(&valid_schema, op, &JsonMap::new()).unwrap_err();
+        assert!(matches!(err, InputCoercionError::SuspectedValidationBug(_)));
     }
 }

@@ -318,6 +318,12 @@ pub(crate) enum DiagnosticData {
         name: Name,
         trace: Vec<Node<ast::InputValueDefinition>>,
     },
+    #[error("`{name}.{field}` input object field default value cannot reference itself")]
+    RecursiveInputObjectFieldDefault {
+        name: Name,
+        field: Name,
+        trace: Vec<Node<ast::InputValueDefinition>>,
+    },
     #[error("`{name}` fragment cannot reference itself")]
     RecursiveFragmentDefinition {
         /// Source location of just the "fragment FragName" part.
@@ -497,6 +503,14 @@ impl DiagnosticData {
             }
             DiagnosticData::RecursiveInputObjectDefinition { name, trace } => {
                 report.with_label_opt(main_location, "cyclical input object definition");
+                label_recursive_trace(report, trace, name, |reference| &reference.name);
+            }
+            DiagnosticData::RecursiveInputObjectFieldDefault {
+                name,
+                field: _,
+                trace,
+            } => {
+                report.with_label_opt(main_location, "cyclical input object field default value");
                 label_recursive_trace(report, trace, name, |reference| &reference.name);
             }
             DiagnosticData::RecursiveFragmentDefinition {

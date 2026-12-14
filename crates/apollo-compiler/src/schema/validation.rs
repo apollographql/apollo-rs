@@ -6,6 +6,7 @@ use crate::schema::ScalarType;
 use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::directive::validate_directive_definitions;
 use crate::validation::enum_::validate_enum_definition;
+use crate::validation::input_object::validate_input_object_default_cycles;
 use crate::validation::input_object::validate_input_object_definition;
 use crate::validation::interface::validate_interface_definition;
 use crate::validation::object::validate_object_type_definition;
@@ -39,6 +40,7 @@ pub(crate) fn validate_schema(errors: &mut DiagnosticList, schema: &mut Schema) 
             }
         }
     }
+    validate_input_object_default_cycles(errors, schema);
     // Remove definitions of unused built-in scalars
     if !builtin_scalars.all_used() {
         schema.types.retain(|name, def| {
