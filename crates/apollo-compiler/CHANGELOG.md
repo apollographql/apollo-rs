@@ -48,8 +48,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   accepted. It is now rejected with the existing variable usage error.
   Documents that were previously valid may now fail validation.
 
+- **Check variables nested in lists and input objects - [tninesling], [pull/1176]**
+
+  A variable inside a list or input object value was only checked for the right
+  named type, so `list(x: [$v])` with `$v: Int` and `x: [Int!]` was accepted.
+  Nested variables now get the same nullability and list checks as variables
+  passed directly to an argument. Documents that relied on this may now fail
+  validation.
+
+  Disallowed variable usage errors now point at the variable (`$v`) instead of
+  the whole argument (`x: $v`). A nested variable with the wrong named type now
+  gets the variable usage error instead of "expected value of type ...".
+
 [tninesling]: https://github.com/tninesling
 [pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
+[pull/1176]: https://github.com/apollographql/apollo-rs/pull/1176
 
 # [1.33.3](https://crates.io/crates/apollo-compiler/1.33.3) - 2026-12-14
 
