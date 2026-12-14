@@ -9,9 +9,11 @@ use apollo_compiler::request::coerce_variable_values;
 use apollo_compiler::resolvers;
 use apollo_compiler::resolvers::ResolvedValue;
 use apollo_compiler::response::ExecutionResponse;
+use apollo_compiler::response::JsonMap;
 use apollo_compiler::response::JsonValue;
 use apollo_compiler::response::ResponseDataPathSegment::Field;
 use apollo_compiler::response::ResponseDataPathSegment::ListIndex;
+use apollo_compiler::validation::Valid;
 use apollo_compiler::ExecutableDocument;
 use apollo_compiler::Schema;
 use serde_json_bytes::json;
@@ -325,6 +327,70 @@ fn empty_operation_selection_set_resolves_to_empty_object() {
     let response = execute("query Empty {}", json!({}));
     assert!(response.errors.is_empty(), "{:?}", response.errors);
     assert_eq!(data(&response), json!({}));
+}
+
+fn chained_default_values(length: usize, last: &str) -> String {
+    let mut sdl = String::from("type Query { field(arg: T0): Int }\n");
+    for index in 0..length {
+        let next = index + 1;
+        sdl.push_str(&format!("input T{index} {{ next: T{next} = {{}} }}\n"));
+    }
+    sdl.push_str(&format!("input T{length} {{ {last} }}\n"));
+    sdl
+}
+
+fn coerce_variable(
+    schema: &Valid<Schema>,
+    variable_definition: &str,
+    variables: &JsonMap,
+) -> Result<(), String> {
+    let document = ExecutableDocument::parse_and_validate(
+        schema,
+        format!("query({variable_definition}) {{ field(arg: $v) }}"),
+        "q.graphql",
+    )
+    .expect("valid document");
+    let operation = document.operations.get(None).expect("anonymous operation");
+    coerce_variable_values(schema, operation, variables)
+        .map(|_| ())
+        .map_err(|error| error.message().to_string())
+}
+
+fn nested_objects(depth: usize) -> JsonMap {
+    let mut value = json!({});
+    for _ in 0..depth {
+        value = json!({ "next": value });
+    }
+    let mut variables = JsonMap::new();
+    variables.insert("v", value);
+    variables
+}
+
+#[test]
+fn input_coercion_depth_is_limited() {
+    let too_deep = "nested too deeply";
+    let no_variables = JsonMap::new();
+
+    let chain = Schema::parse_and_validate(chained_default_values(100, "x: Int"), "s.graphql")
+        .expect("valid schema");
+    coerce_variable(&chain, "$v: T0 = {}", &no_variables).expect("100 nested default values");
+
+    let chain = Schema::parse_and_validate(chained_default_values(10_000, "x: Int"), "s.graphql")
+        .expect("valid schema");
+    let error = coerce_variable(&chain, "$v: T0 = {}", &no_variables).expect_err("long chain");
+    assert!(error.contains(too_deep), "{error}");
+
+    let cycle =
+        Schema::parse(chained_default_values(1, "next: T0 = {}"), "s.graphql").expect("parses");
+    let cycle = Valid::assume_valid(cycle);
+    let error = coerce_variable(&cycle, "$v: T0 = {}", &no_variables).expect_err("cycle");
+    assert!(error.contains(too_deep), "{error}");
+
+    let recursive = Schema::parse_and_validate(chained_default_values(0, "next: T0"), "s.graphql")
+        .expect("valid schema");
+    coerce_variable(&recursive, "$v: T0", &nested_objects(100)).expect("100 nested objects");
+    let error = coerce_variable(&recursive, "$v: T0", &nested_objects(200)).expect_err("deep");
+    assert!(error.contains(too_deep), "{error}");
 }
 
 /// Coerced input objects keep the provided entries in their original order,
