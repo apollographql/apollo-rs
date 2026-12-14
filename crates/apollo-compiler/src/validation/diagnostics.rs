@@ -11,6 +11,25 @@ use crate::Node;
 use std::fmt;
 use thiserror::Error;
 
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub(crate) enum VariableUsagePosition {
+    Argument(Name),
+    InputField(Name),
+    ListItem,
+    VariableDefault(Name),
+}
+
+impl fmt::Display for VariableUsagePosition {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Argument(name) => write!(f, "argument `{name}`"),
+            Self::InputField(name) => write!(f, "input field `{name}`"),
+            Self::ListItem => write!(f, "a list item"),
+            Self::VariableDefault(name) => write!(f, "the default value of `${name}`"),
+        }
+    }
+}
+
 /// Structured data about a diagnostic.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -23,6 +42,12 @@ pub(crate) enum DiagnosticData {
     },
     #[error("the argument `{name}` is provided multiple times")]
     UniqueArgument {
+        name: Name,
+        original_definition: Option<SourceSpan>,
+        redefined_definition: Option<SourceSpan>,
+    },
+    #[error("the input field `{name}` is provided multiple times")]
+    UniqueInputObjectField {
         name: Name,
         original_definition: Option<SourceSpan>,
         redefined_definition: Option<SourceSpan>,
@@ -294,17 +319,14 @@ pub(crate) enum DiagnosticData {
         name: Name,
     },
     #[error(
-        "variable `${variable}` of type `{variable_type}` cannot be used for argument `{argument}` of type `{argument_type}`"
+        "variable `${variable}` of type `{variable_type}` cannot be used for {position} of type `{position_type}`"
     )]
     DisallowedVariableUsage {
-        /// Name of the variable being used in an argument
         variable: Name,
         variable_type: Type,
         variable_location: Option<SourceSpan>,
-        /// Name of the argument where variable is used
-        argument: Name,
-        argument_type: Type,
-        argument_location: Option<SourceSpan>,
+        position: VariableUsagePosition,
+        position_type: Type,
     },
     #[error("`{name}` directive definition cannot reference itself")]
     RecursiveDirectiveDefinition {
@@ -443,6 +465,23 @@ impl DiagnosticData {
                 );
                 report.with_help(format_args!(
                     "`{name}` argument must only be provided once."
+                ));
+            }
+            DiagnosticData::UniqueInputObjectField {
+                name,
+                original_definition,
+                redefined_definition,
+            } => {
+                report.with_label_opt(
+                    *original_definition,
+                    format_args!("previously provided `{name}` here"),
+                );
+                report.with_label_opt(
+                    *redefined_definition,
+                    format_args!("`{name}` provided again here"),
+                );
+                report.with_help(format_args!(
+                    "`{name}` field must only be provided once in an input object."
                 ));
             }
             DiagnosticData::UniqueInputValue {

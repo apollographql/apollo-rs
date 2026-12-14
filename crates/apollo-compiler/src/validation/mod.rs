@@ -341,6 +341,7 @@ impl DiagnosticData {
                     RecursionError { .. } => "RecursionError",
                     UniqueVariable { .. } => "UniqueVariable",
                     UniqueArgument { .. } => "UniqueArgument",
+                    UniqueInputObjectField { .. } => "UniqueInputObjectField",
                     UniqueInputValue { .. } => "UniqueInputValue",
                     UndefinedArgument { .. } => "UndefinedArgument",
                     UndefinedDefinition { .. } => "UndefinedDefinition",
@@ -456,6 +457,9 @@ impl DiagnosticData {
                     UniqueArgument { name, .. } => {
                         Some(format!(r#"There can be only one argument named "{name}"."#))
                     }
+                    UniqueInputObjectField { name, .. } => Some(format!(
+                        r#"There can be only one input field named "{name}"."#
+                    )),
                     UniqueInputValue { .. } => None,
                     UndefinedArgument {
                         name, coordinate, ..
@@ -580,10 +584,10 @@ impl DiagnosticData {
                     DisallowedVariableUsage {
                         variable,
                         variable_type,
-                        argument_type,
+                        position_type,
                         ..
                     } => Some(format!(
-                        r#"Variable "${variable}" of type "{variable_type}" used in position expecting type "{argument_type}"."#
+                        r#"Variable "${variable}" of type "{variable_type}" used in position expecting type "{position_type}"."#
                     )),
                     RecursiveDirectiveDefinition { .. } => None,
                     RecursiveInterfaceDefinition { .. } => None,

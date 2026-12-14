@@ -530,7 +530,7 @@ fn invalid_one_of_nullable_variable() {
     .errors;
 
     let expected = expect![[r#"
-        Error: variable `$var` of type `String` cannot be used for argument `stringField` of type `String!`
+        Error: variable `$var` of type `String` cannot be used for input field `stringField` of type `String!`
            ╭─[ query.graphql:1:56 ]
            │
          1 │ query Q($var: String) { oneOfField(arg: { stringField: $var }) }

@@ -162,10 +162,10 @@ fn same_name_and_arguments(
                 alias: field_b.field.name.clone(),
                 original_location: field_a.field.location(),
                 original_coordinate: field_a.coordinate().with_argument(arg.name.clone()),
-                original_value: original_arg.map(|arg| (*arg.value).clone()),
+                original_value: original_arg.map(|arg| arg.value.clone()),
                 conflicting_location: field_b.field.location(),
                 conflicting_coordinate: field_b.coordinate().with_argument(arg.name.clone()),
-                conflicting_value: redefined_arg.map(|arg| (*arg.value).clone()),
+                conflicting_value: redefined_arg.map(|arg| arg.value.clone()),
             }))
         };
 
@@ -191,8 +191,7 @@ fn same_name_and_arguments(
     Ok(())
 }
 
-/// Compare two input values, with two special cases for objects: assuming no duplicate keys,
-/// and order-independence.
+/// Compare two input values, treating object fields as order-independent.
 fn same_value(left: &ast::Value, right: &ast::Value) -> bool {
     match (left, right) {
         (ast::Value::Null, ast::Value::Null) => true,
@@ -202,14 +201,16 @@ fn same_value(left: &ast::Value, right: &ast::Value) -> bool {
         (ast::Value::Float(left), ast::Value::Float(right)) => left == right,
         (ast::Value::Int(left), ast::Value::Int(right)) => left == right,
         (ast::Value::Boolean(left), ast::Value::Boolean(right)) => left == right,
-        (ast::Value::List(left), ast::Value::List(right)) => left
-            .iter()
-            .zip(right.iter())
-            .all(|(left, right)| same_value(left, right)),
+        (ast::Value::List(left), ast::Value::List(right)) => {
+            left.len() == right.len()
+                && left
+                    .iter()
+                    .zip(right.iter())
+                    .all(|(left, right)| same_value(left, right))
+        }
         (ast::Value::Object(left), ast::Value::Object(right)) if left.len() == right.len() => {
-            // This check could miss out on keys that exist in `right`, but not in `left`, if `left` contains duplicate keys.
-            // We assume that that doesn't happen. GraphQL does not support duplicate keys and
-            // that is checked elsewhere in validation.
+            // This could miss keys that are in `right` but not in `left` if `left` has duplicate
+            // keys. Those documents are already rejected by the input object field uniqueness rule.
             left.iter().all(|(key, value)| {
                 right
                     .iter()
