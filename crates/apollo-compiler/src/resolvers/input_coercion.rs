@@ -13,8 +13,10 @@ use crate::response::JsonMap;
 use crate::response::JsonValue;
 use crate::schema::ExtendedType;
 use crate::schema::FieldDefinition;
+use crate::schema::InputObjectType;
 use crate::validation::SuspectedValidationBug;
 use crate::validation::Valid;
+use crate::Name;
 use crate::Node;
 use crate::Schema;
 
@@ -87,14 +89,16 @@ fn coerce_variable_value(
     let ty_name = match ty {
         Type::List(inner) | Type::NonNullList(inner) => {
             // https://spec.graphql.org/October2021/#sec-List.Input-Coercion
-            return value
+            let items = value
                 .as_array()
                 .map(Vec::as_slice)
                 // If not an array, treat the value as an array of size one:
-                .unwrap_or(std::slice::from_ref(value))
-                .iter()
-                .map(|item| coerce_variable_value(schema, description, inner, item))
-                .collect();
+                .unwrap_or(std::slice::from_ref(value));
+            let mut coerced = Vec::with_capacity(items.len());
+            for item in items {
+                coerced.push(coerce_variable_value(schema, description, inner, item)?);
+            }
+            return Ok(coerced.into());
         }
         Type::Named(ty_name) | Type::NonNullNamed(ty_name) => ty_name,
     };
@@ -178,30 +182,7 @@ fn coerce_variable_value(
                         location: None,
                     });
                 }
-                let mut object = object.clone();
-                for (field_name, field_def) in &ty_def.fields {
-                    if let Some(field_value) = object.get_mut(field_name.as_str()) {
-                        *field_value = coerce_variable_value(
-                            schema,
-                            &format_args!("input field {ty_name}.{field_name}"),
-                            &field_def.ty,
-                            field_value,
-                        )?
-                    } else if let Some(default) = &field_def.default_value {
-                        let default = graphql_value_to_json(
-                            &format_args!("input field {ty_name}.{field_name}"),
-                            default,
-                        )?;
-                        object.insert(field_name.as_str(), default);
-                    } else if field_def.ty.is_non_null() {
-                        return Err(InputCoercionError::ValueError {
-                            message: format!("Missing value for non-null input object field {ty_name}.{field_name}"),
-                            location: None,
-                        });
-                    } else {
-                        // Field not required
-                    }
-                }
+                let object = coerce_input_object_fields(schema, ty_name, ty_def, object)?;
                 return Ok(object.into());
             }
         }
@@ -210,6 +191,47 @@ fn coerce_variable_value(
         message: format!("could not coerce {description}: {value} to type {ty_name}"),
         location: None,
     })
+}
+
+fn coerce_input_object_fields(
+    schema: &Valid<Schema>,
+    ty_name: &Name,
+    ty_def: &InputObjectType,
+    object: &JsonMap,
+) -> Result<JsonMap, InputCoercionError> {
+    let mut coerced = JsonMap::with_capacity(object.len());
+    for (key, field_value) in object {
+        let Some(field_def) = ty_def.fields.get(key.as_str()) else {
+            continue;
+        };
+        let field_value = coerce_variable_value(
+            schema,
+            &format_args!("input field {ty_name}.{}", key.as_str()),
+            &field_def.ty,
+            field_value,
+        )?;
+        coerced.insert(key.clone(), field_value);
+    }
+    for (field_name, field_def) in &ty_def.fields {
+        if coerced.contains_key(field_name.as_str()) {
+            continue;
+        }
+        if let Some(default) = &field_def.default_value {
+            let default = graphql_value_to_json(
+                &format_args!("input field {ty_name}.{field_name}"),
+                default,
+            )?;
+            coerced.insert(field_name.as_str(), default);
+        } else if field_def.ty.is_non_null() {
+            return Err(InputCoercionError::ValueError {
+                message: format!(
+                    "Missing value for non-null input object field {ty_name}.{field_name}"
+                ),
+                location: None,
+            });
+        }
+    }
+    Ok(coerced)
 }
 
 fn graphql_value_to_json(
@@ -632,5 +654,36 @@ mod tests {
     #[test]
     fn fails_to_coerce_float_to_id() {
         coerce_id_variable(serde_json_bytes::json!(1.5)).unwrap_err();
+    }
+
+    #[test]
+    fn coerced_input_object_keeps_provided_order_then_appends_defaults() {
+        let schema = Schema::parse_and_validate(
+            r#"
+                input Filter { a: Int = 7, b: Int, not: Filter, and: [Filter!] }
+                type Query { f(filter: Filter): Int }
+            "#,
+            "schema.graphql",
+        )
+        .expect("schema is valid");
+        let document = ExecutableDocument::parse_and_validate(
+            &schema,
+            "query($filter: Filter) { f(filter: $filter) }",
+            "query.graphql",
+        )
+        .expect("document is valid");
+        let operation = document.operations.get(None).expect("operation");
+        let variables: JsonValue =
+            serde_json::from_str(r#"{"filter":{"not":{"b":1},"and":{"b":2,"a":3},"b":4}}"#)
+                .expect("variables are JSON");
+
+        let coerced =
+            coerce_variable_values(&schema, operation, variables.as_object().expect("map"))
+                .expect("values are valid");
+
+        assert_eq!(
+            serde_json::to_string(&*coerced).expect("serializable"),
+            r#"{"filter":{"not":{"b":1,"a":7},"and":[{"b":2,"a":3}],"b":4,"a":7}}"#
+        );
     }
 }
