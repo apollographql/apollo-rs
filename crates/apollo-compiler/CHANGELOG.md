@@ -21,13 +21,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Maintenance
 
-- **Copy input objects once in variable coercion - [tninesling]**
+- **Copy input objects once in variable coercion - [tninesling], [pull/1187]**
 
   `coerce_variable_values` cloned each input object before coercing its
   fields, so nested objects were copied once per level. Each value is now
   copied once.
 
+- **Share argument values in conflicting field argument diagnostics - [tninesling], [pull/1186]**
+
+  The diagnostic now references the argument values in the document instead of
+  copying them.
+
 [tninesling]: https://github.com/tninesling
+[pull/1186]: https://github.com/apollographql/apollo-rs/pull/1186
+[pull/1187]: https://github.com/apollographql/apollo-rs/pull/1187
 
 # [1.33.2](https://crates.io/crates/apollo-compiler/1.33.2) - 2026-12-09
 
