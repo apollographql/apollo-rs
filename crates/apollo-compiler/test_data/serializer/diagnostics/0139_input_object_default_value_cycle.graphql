@@ -1,0 +1,42 @@
+type Query {
+  field(self: SelfReference, pair: PairA, leadsIn: LeadsIntoPair, nested: Nested, list: ListItem, oneOf: OneOfMember): Int
+}
+
+input SelfReference {
+  x: Int
+  self: SelfReference = {}
+}
+
+input PairA {
+  b: PairB = {}
+}
+
+input PairB {
+  a: PairA = {}
+}
+
+input LeadsIntoPair {
+  pair: PairA = {}
+}
+
+input Nested {
+  x: Int
+  nested: Nested = {
+    nested: {
+      x: 1,
+    },
+  }
+}
+
+input ListItem {
+  items: [ListItem] = [
+    {},
+  ]
+}
+
+input OneOfMember @oneOf {
+  x: Int
+  member: OneOfMember = {
+    x: 1,
+  }
+}

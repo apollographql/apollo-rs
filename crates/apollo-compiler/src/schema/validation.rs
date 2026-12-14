@@ -7,6 +7,7 @@ use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::directive::validate_directive_definitions;
 use crate::validation::enum_::validate_enum_definition;
 use crate::validation::input_object::unconstructible_input_objects;
+use crate::validation::input_object::validate_input_object_default_value_cycles;
 use crate::validation::input_object::validate_input_object_definition;
 use crate::validation::interface::validate_interface_definition;
 use crate::validation::object::validate_object_type_definition;
@@ -24,6 +25,7 @@ pub(crate) fn validate_schema(errors: &mut DiagnosticList, schema: &mut Schema) 
     validate_schema_definition(errors, schema);
     validate_directive_definitions(errors, schema, &mut builtin_scalars);
     let unconstructible_input_objects = unconstructible_input_objects(schema);
+    validate_input_object_default_value_cycles(errors, schema);
     for (name, def) in &schema.types {
         validate_type_system_name(errors, name, def.describe());
         match def {

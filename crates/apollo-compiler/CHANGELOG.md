@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 # [x.x.x] (unreleased) - 2026-mm-dd
 
+## Features
+
+- **Validate that input object default values do not form a cycle - [tninesling], [pull/1191]**
+
+  Schema validation now implements the spec's
+  [`InputObjectDefaultValueHasCycle()`](https://spec.graphql.org/September2026/#InputObjectDefaultValueHasCycle())
+  rule. A schema like `input A { a: A = {} }` is reported as invalid.
+
 ## Fixes
 
 - **Limit nesting depth in input coercion - [tninesling], [pull/1192]**
@@ -76,6 +84,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [pull/1186]: https://github.com/apollographql/apollo-rs/pull/1186
 [pull/1188]: https://github.com/apollographql/apollo-rs/pull/1188
 [pull/1190]: https://github.com/apollographql/apollo-rs/pull/1190
+[pull/1191]: https://github.com/apollographql/apollo-rs/pull/1191
 [pull/1192]: https://github.com/apollographql/apollo-rs/pull/1192
 
 # [2.0.0-beta.3](https://crates.io/crates/apollo-compiler/2.0.0-beta.3) - 2026-12-09

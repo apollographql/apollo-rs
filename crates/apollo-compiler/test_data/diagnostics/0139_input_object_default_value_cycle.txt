@@ -1,0 +1,137 @@
+Error: `SelfReference` input object has default values that form a cycle
+    ╭─[ 0139_input_object_default_value_cycle.graphql:12:1 ]
+    │
+ 12 │ ╭─▶ input SelfReference {
+    ┆ ┆   
+ 15 │ ├─▶ }
+    │ │       
+    │ ╰─────── input object with cyclical default values
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:12:1 ]
+    │
+ 14 │   self: SelfReference = {}
+    │                         ─┬  
+    │                          ╰── `SelfReference.self` uses the default value of `SelfReference.self` here
+────╯
+Error: `PairA` input object has default values that form a cycle
+    ╭─[ 0139_input_object_default_value_cycle.graphql:17:1 ]
+    │
+ 17 │ ╭─▶ input PairA {
+    ┆ ┆   
+ 19 │ ├─▶ }
+    │ │       
+    │ ╰─────── input object with cyclical default values
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:17:1 ]
+    │
+ 18 │   b: PairB = {}
+    │              ─┬  
+    │               ╰── `PairA.b` uses the default value of `PairB.a` here
+    │ 
+ 22 │   a: PairA = {}
+    │              ─┬  
+    │               ╰── `PairB.a` uses the default value of `PairA.b` here
+────╯
+Error: `PairB` input object has default values that form a cycle
+    ╭─[ 0139_input_object_default_value_cycle.graphql:21:1 ]
+    │
+ 21 │ ╭─▶ input PairB {
+    ┆ ┆   
+ 23 │ ├─▶ }
+    │ │       
+    │ ╰─────── input object with cyclical default values
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:21:1 ]
+    │
+ 22 │   a: PairA = {}
+    │              ─┬  
+    │               ╰── `PairB.a` uses the default value of `PairA.b` here
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:21:1 ]
+    │
+ 18 │   b: PairB = {}
+    │              ─┬  
+    │               ╰── `PairA.b` uses the default value of `PairB.a` here
+────╯
+Error: `LeadsIntoPair` input object has default values that form a cycle
+    ╭─[ 0139_input_object_default_value_cycle.graphql:25:1 ]
+    │
+ 25 │ ╭─▶ input LeadsIntoPair {
+    ┆ ┆   
+ 27 │ ├─▶ }
+    │ │       
+    │ ╰─────── input object with cyclical default values
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:25:1 ]
+    │
+ 26 │   pair: PairA = {}
+    │                 ─┬  
+    │                  ╰── `LeadsIntoPair.pair` uses the default value of `PairA.b` here
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:25:1 ]
+    │
+ 18 │   b: PairB = {}
+    │              ─┬  
+    │               ╰── `PairA.b` uses the default value of `PairB.a` here
+    │ 
+ 22 │   a: PairA = {}
+    │              ─┬  
+    │               ╰── `PairB.a` uses the default value of `PairA.b` here
+────╯
+Error: `Nested` input object has default values that form a cycle
+    ╭─[ 0139_input_object_default_value_cycle.graphql:29:1 ]
+    │
+ 29 │ ╭─▶ input Nested {
+    ┆ ┆   
+ 32 │ ├─▶ }
+    │ │       
+    │ ╰─────── input object with cyclical default values
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:29:1 ]
+    │
+ 31 │   nested: Nested = { nested: { x: 1 } }
+    │                    ──────────┬─────────  
+    │                              ╰─────────── `Nested.nested` uses the default value of `Nested.nested` here
+────╯
+Error: `ListItem` input object has default values that form a cycle
+    ╭─[ 0139_input_object_default_value_cycle.graphql:34:1 ]
+    │
+ 34 │ ╭─▶ input ListItem {
+    ┆ ┆   
+ 36 │ ├─▶ }
+    │ │       
+    │ ╰─────── input object with cyclical default values
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:34:1 ]
+    │
+ 35 │   items: [ListItem] = [{}]
+    │                       ──┬─  
+    │                         ╰─── `ListItem.items` uses the default value of `ListItem.items` here
+────╯
+Error: `OneOfMember` input object has default values that form a cycle
+    ╭─[ 0139_input_object_default_value_cycle.graphql:38:1 ]
+    │
+ 38 │ ╭─▶ input OneOfMember @oneOf {
+    ┆ ┆   
+ 41 │ ├─▶ }
+    │ │       
+    │ ╰─────── input object with cyclical default values
+    │
+    ├─[ 0139_input_object_default_value_cycle.graphql:38:1 ]
+    │
+ 40 │   member: OneOfMember = { x: 1 }
+    │                         ────┬───  
+    │                             ╰───── `OneOfMember.member` uses the default value of `OneOfMember.member` here
+────╯
+Error: `OneOfMember.member` field must not have a default value
+    ╭─[ 0139_input_object_default_value_cycle.graphql:40:3 ]
+    │
+ 40 │   member: OneOfMember = { x: 1 }
+    │   ───────────────┬──────────┬───  
+    │                  ╰──────────────── remove the default value
+    │                             │     
+    │                             ╰───── default value for `OneOfMember.member` defined here
+    │ 
+    │ Help: Fields of a @oneOf input object must all be nullable and must not have default values.
+────╯
+

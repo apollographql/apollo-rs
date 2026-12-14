@@ -375,6 +375,7 @@ impl DiagnosticData {
                     RecursiveDirectiveDefinition { .. } => "RecursiveDirectiveDefinition",
                     RecursiveInterfaceDefinition { .. } => "RecursiveInterfaceDefinition",
                     RecursiveInputObjectDefinition { .. } => "RecursiveInputObjectDefinition",
+                    InputObjectDefaultValueCycle { .. } => "InputObjectDefaultValueCycle",
                     RecursiveFragmentDefinition { .. } => "RecursiveFragmentDefinition",
                     DeeplyNestedType { .. } => "DeeplyNestedType",
                     EmptyFieldSet { .. } => "EmptyFieldSet",
@@ -591,6 +592,7 @@ impl DiagnosticData {
                     RecursiveDirectiveDefinition { .. } => None,
                     RecursiveInterfaceDefinition { .. } => None,
                     RecursiveInputObjectDefinition { .. } => None,
+                    InputObjectDefaultValueCycle { .. } => None,
                     RecursiveFragmentDefinition { name, trace, .. } => Some(format!(
                         r#"Cannot spread fragment "{name}" within itself via {}"#,
                         // Some inefficient allocation but :shrug:, not a big deal here

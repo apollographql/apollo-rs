@@ -16,6 +16,12 @@ impl DocumentBuilder<'_> {
             .any(|io| io.type_name() == name && io.directives().iter().any(|d| d.name == "oneOf"))
     }
 
+    fn is_input_object(&self, ty: &ast::Type) -> bool {
+        self.input_object_type_defs
+            .iter()
+            .any(|io| io.type_name() == ty.inner_named_type())
+    }
+
     /// Generate an input object definition or extension.
     pub fn input_object_type_definition(&mut self) -> ArbitraryResult<ast::Definition> {
         let extend = !self.input_object_type_defs.is_empty() && self.u.arbitrary().unwrap_or(false);
@@ -60,7 +66,7 @@ impl DocumentBuilder<'_> {
             if is_one_of || extend {
                 field.ty = Node::new((*field.ty).clone().nullable());
             }
-            if is_one_of || extends_one_of {
+            if is_one_of || extends_one_of || (extend && self.is_input_object(&field.ty)) {
                 field.default_value = None;
             }
             self.drop_directives_reaching(&mut field.directives, &name);
