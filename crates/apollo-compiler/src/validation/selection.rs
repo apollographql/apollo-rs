@@ -161,10 +161,10 @@ fn same_name_and_arguments(
                 alias: field_b.field.name.clone(),
                 original_location: field_a.field.location(),
                 original_coordinate: field_a.coordinate().with_argument(arg.name.clone()),
-                original_value: original_arg.map(|arg| (*arg.value).clone()),
+                original_value: original_arg.map(|arg| arg.value.clone()),
                 conflicting_location: field_b.field.location(),
                 conflicting_coordinate: field_b.coordinate().with_argument(arg.name.clone()),
-                conflicting_value: redefined_arg.map(|arg| (*arg.value).clone()),
+                conflicting_value: redefined_arg.map(|arg| arg.value.clone()),
             }))
         };
 

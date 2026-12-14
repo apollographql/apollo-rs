@@ -17,6 +17,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 ## Documentation-->
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Maintenance
+
+- **Share argument values in conflicting field argument diagnostics - [tninesling]**
+
+  The diagnostic now references the argument values in the document instead of
+  copying them.
+
+[tninesling]: https://github.com/tninesling
+
 # [1.33.2](https://crates.io/crates/apollo-compiler/1.33.2) - 2026-12-09
 
 ## Fixes
