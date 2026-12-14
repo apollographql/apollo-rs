@@ -4,6 +4,17 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Limit nesting depth in input coercion - [tninesling]**
+
+  Coercion now returns an error when an input value, including the default
+  values it pulls in, nests more than 128 levels deep.
+
+[tninesling]: https://github.com/tninesling
+
 # [2.0.0-beta.3](https://crates.io/crates/apollo-compiler/2.0.0-beta.3) - 2026-12-09
 
 > Important: 1 breaking change below, indicated by **BREAKING**

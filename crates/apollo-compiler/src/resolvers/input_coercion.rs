@@ -13,6 +13,8 @@ use crate::response::JsonMap;
 use crate::response::JsonValue;
 use crate::schema::ExtendedType;
 use crate::schema::FieldDefinition;
+use crate::validation::DepthCounter;
+use crate::validation::DepthGuard;
 use crate::validation::SuspectedValidationBug;
 use crate::validation::Valid;
 use crate::Node;
@@ -46,6 +48,7 @@ pub(crate) fn coerce_variable_values(
                 &format_args!("variable {name}"),
                 &variable_def.ty,
                 value,
+                input_coercion_depth().guard(),
             )?;
             coerced_values.insert(key.clone(), value);
         } else if let Some(default) = &variable_def.default_value {
@@ -57,6 +60,7 @@ pub(crate) fn coerce_variable_values(
                 &format_args!("default value of variable {name}"),
                 &variable_def.ty,
                 default,
+                input_coercion_depth().guard(),
             )?;
             coerced_values.insert(name, value);
         } else if variable_def.ty.is_non_null() {
@@ -75,6 +79,19 @@ pub(crate) fn coerce_variable_values(
     Ok(Valid(coerced_values))
 }
 
+const MAX_INPUT_COERCION_DEPTH: usize = 128;
+
+fn input_coercion_depth() -> DepthCounter {
+    DepthCounter::new().with_limit(MAX_INPUT_COERCION_DEPTH)
+}
+
+fn nested_too_deeply(description: &std::fmt::Arguments<'_>) -> InputCoercionError {
+    InputCoercionError::ValueError {
+        message: format!("{description} is nested too deeply"),
+        location: None,
+    }
+}
+
 /// As of September2025 default values are coerced like any other input value
 /// instead of being used verbatim, so that (for example) the defaults of
 /// nested input object fields omitted from a default value are applied.
@@ -83,9 +100,10 @@ fn coerce_default_value(
     description: &std::fmt::Arguments<'_>,
     ty: &Type,
     default: &Node<Value>,
+    guard: DepthGuard<'_>,
 ) -> Result<JsonValue, InputCoercionError> {
     let value = graphql_value_to_json(description, default)?;
-    coerce_variable_value(schema, description, ty, &value)
+    coerce_variable_value(schema, description, ty, &value, guard)
 }
 
 fn coerce_variable_value(
@@ -93,6 +111,7 @@ fn coerce_variable_value(
     description: &std::fmt::Arguments<'_>,
     ty: &Type,
     value: &JsonValue,
+    mut guard: DepthGuard<'_>,
 ) -> Result<JsonValue, InputCoercionError> {
     if value.is_null() {
         if ty.is_non_null() {
@@ -113,7 +132,12 @@ fn coerce_variable_value(
                 // If not an array, treat the value as an array of size one:
                 .unwrap_or(std::slice::from_ref(value))
                 .iter()
-                .map(|item| coerce_variable_value(schema, description, inner, item))
+                .map(|item| {
+                    let guard = guard
+                        .increment()
+                        .map_err(|_| nested_too_deeply(description))?;
+                    coerce_variable_value(schema, description, inner, item, guard)
+                })
                 .collect();
         }
         Type::Named(ty_name) | Type::NonNullNamed(ty_name) => ty_name,
@@ -236,6 +260,9 @@ fn coerce_variable_value(
                             &format_args!("input field {ty_name}.{field_name}"),
                             &field_def.ty,
                             field_value,
+                            guard
+                                .increment()
+                                .map_err(|_| nested_too_deeply(description))?,
                         )?
                     } else if let Some(default) = &field_def.default_value {
                         let default = coerce_default_value(
@@ -243,6 +270,9 @@ fn coerce_variable_value(
                             &format_args!("input field {ty_name}.{field_name}"),
                             &field_def.ty,
                             default,
+                            guard
+                                .increment()
+                                .map_err(|_| nested_too_deeply(description))?,
                         )?;
                         object.insert(field_name.as_str(), default);
                     } else if field_def.ty.is_non_null() {
@@ -421,6 +451,7 @@ pub(crate) fn coerce_argument_values(
                 &format_args!("argument {arg_name}"),
                 &arg_def.ty,
                 default,
+                input_coercion_depth().guard(),
             )
             .map_err(|err| {
                 ctx.errors
@@ -590,6 +621,7 @@ fn coerce_argument_value(
                             &format_args!("input field {ty_name}.{field_name}"),
                             &field_def.ty,
                             default,
+                            input_coercion_depth().guard(),
                         )
                         .map_err(|err| {
                             ctx.errors
