@@ -21,8 +21,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   fields, so nested objects were copied once per level. Each value is now
   copied once.
 
+- **Hash repeated arguments without cancelling them out - [tninesling], [pull/1190]**
+
+  The order-independent hash for arguments combined items with XOR, so an
+  item listed twice contributed nothing.
+
 [tninesling]: https://github.com/tninesling
 [pull/1188]: https://github.com/apollographql/apollo-rs/pull/1188
+[pull/1190]: https://github.com/apollographql/apollo-rs/pull/1190
 [pull/1192]: https://github.com/apollographql/apollo-rs/pull/1192
 
 # [2.0.0-beta.3](https://crates.io/crates/apollo-compiler/2.0.0-beta.3) - 2026-12-09
