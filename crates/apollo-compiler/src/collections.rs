@@ -37,7 +37,8 @@ pub(crate) fn eq_unique_by_name<T: PartialEq>(
 }
 
 /// Order-independent hash for collections whose `PartialEq` is order-independent
-/// (e.g. `IndexMap`, `IndexSet`). Uses commutative XOR of per-element hashes.
+/// (e.g. `IndexMap`, `IndexSet`). Adds the per-element hashes, which is
+/// commutative and, unlike XOR, does not cancel out items that appear twice.
 pub(crate) fn hash_unordered<H: Hasher, T: Hash>(
     items: impl Iterator<Item = T>,
     state: &mut H,
@@ -48,7 +49,25 @@ pub(crate) fn hash_unordered<H: Hasher, T: Hash>(
     for item in items {
         let mut h = DefaultHasher::new();
         item.hash(&mut h);
-        combined ^= h.finish();
+        combined = combined.wrapping_add(h.finish());
     }
     combined.hash(state);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::hash::BuildHasher;
+
+    fn unordered_hash(items: &[&str]) -> u64 {
+        let mut state = foldhash::fast::FixedState::default().build_hasher();
+        hash_unordered(items.iter(), &mut state, items.len());
+        state.finish()
+    }
+
+    #[test]
+    fn unordered_hash_ignores_order_and_keeps_duplicates_apart() {
+        assert_eq!(unordered_hash(&["a", "b"]), unordered_hash(&["b", "a"]));
+        assert_ne!(unordered_hash(&["a", "a"]), unordered_hash(&["b", "b"]));
+    }
 }
