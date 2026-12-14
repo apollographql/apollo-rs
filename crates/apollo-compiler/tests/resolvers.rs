@@ -392,3 +392,37 @@ fn input_coercion_depth_is_limited() {
     let error = coerce_variable(&recursive, "$v: T0", &nested_objects(200)).expect_err("deep");
     assert!(error.contains(too_deep), "{error}");
 }
+
+/// Coerced input objects keep the provided entries in their original order,
+/// followed by the defaults of the fields that were not provided.
+///
+/// <https://spec.graphql.org/September2026/#sec-Input-Objects.Input-Coercion>
+#[test]
+fn coerced_input_object_keeps_provided_order_then_appends_defaults() {
+    let schema = Schema::parse_and_validate(
+        r#"
+            input Filter { a: Int = 7, b: Int, not: Filter, and: [Filter!] }
+            type Query { f(filter: Filter): Int }
+        "#,
+        "schema.graphql",
+    )
+    .expect("schema is valid");
+    let document = ExecutableDocument::parse_and_validate(
+        &schema,
+        "query($filter: Filter) { f(filter: $filter) }",
+        "query.graphql",
+    )
+    .expect("document is valid");
+    let operation = document.operations.get(None).expect("operation");
+    let variables: JsonValue =
+        serde_json::from_str(r#"{"filter":{"not":{"b":1},"and":{"b":2,"a":3},"b":4}}"#)
+            .expect("variables are JSON");
+
+    let coerced = coerce_variable_values(&schema, operation, variables.as_object().expect("map"))
+        .expect("values are valid");
+
+    assert_eq!(
+        serde_json::to_string(&*coerced).expect("serializable"),
+        r#"{"filter":{"not":{"b":1,"a":7},"and":[{"b":2,"a":3}],"b":4,"a":7}}"#
+    );
+}

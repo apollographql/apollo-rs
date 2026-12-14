@@ -13,10 +13,12 @@ use crate::response::JsonMap;
 use crate::response::JsonValue;
 use crate::schema::ExtendedType;
 use crate::schema::FieldDefinition;
+use crate::schema::InputObjectType;
 use crate::validation::DepthCounter;
 use crate::validation::DepthGuard;
 use crate::validation::SuspectedValidationBug;
 use crate::validation::Valid;
+use crate::Name;
 use crate::Node;
 use crate::Schema;
 
@@ -126,19 +128,25 @@ fn coerce_variable_value(
     let ty_name = match ty {
         Type::List(inner) | Type::NonNullList(inner) => {
             // https://spec.graphql.org/September2026/#sec-List.Input-Coercion
-            return value
+            let items = value
                 .as_array()
                 .map(Vec::as_slice)
                 // If not an array, treat the value as an array of size one:
-                .unwrap_or(std::slice::from_ref(value))
-                .iter()
-                .map(|item| {
-                    let guard = guard
-                        .increment()
-                        .map_err(|_| nested_too_deeply(description))?;
-                    coerce_variable_value(schema, description, inner, item, guard)
-                })
-                .collect();
+                .unwrap_or(std::slice::from_ref(value));
+            let mut coerced = Vec::with_capacity(items.len());
+            for item in items {
+                let guard = guard
+                    .increment()
+                    .map_err(|_| nested_too_deeply(description))?;
+                coerced.push(coerce_variable_value(
+                    schema,
+                    description,
+                    inner,
+                    item,
+                    guard,
+                )?);
+            }
+            return Ok(coerced.into());
         }
         Type::Named(ty_name) | Type::NonNullNamed(ty_name) => ty_name,
     };
@@ -252,38 +260,14 @@ fn coerce_variable_value(
                         }
                     }
                 }
-                let mut object = object.clone();
-                for (field_name, field_def) in &ty_def.fields {
-                    if let Some(field_value) = object.get_mut(field_name.as_str()) {
-                        *field_value = coerce_variable_value(
-                            schema,
-                            &format_args!("input field {ty_name}.{field_name}"),
-                            &field_def.ty,
-                            field_value,
-                            guard
-                                .increment()
-                                .map_err(|_| nested_too_deeply(description))?,
-                        )?
-                    } else if let Some(default) = &field_def.default_value {
-                        let default = coerce_default_value(
-                            schema,
-                            &format_args!("input field {ty_name}.{field_name}"),
-                            &field_def.ty,
-                            default,
-                            guard
-                                .increment()
-                                .map_err(|_| nested_too_deeply(description))?,
-                        )?;
-                        object.insert(field_name.as_str(), default);
-                    } else if field_def.ty.is_non_null() {
-                        return Err(InputCoercionError::ValueError {
-                            message: format!("Missing value for non-null input object field {ty_name}.{field_name}"),
-                            location: None,
-                        });
-                    } else {
-                        // Field not required
-                    }
-                }
+                let object = coerce_input_object_fields(
+                    schema,
+                    description,
+                    ty_name,
+                    ty_def,
+                    object,
+                    &mut guard,
+                )?;
                 // @oneOf post-coercion: the resulting coerced map must contain
                 // exactly one entry whose value is not null.
                 // https://spec.graphql.org/September2026/#sec-OneOf-Input-Objects.Input-Coercion
@@ -307,6 +291,57 @@ fn coerce_variable_value(
         message: format!("could not coerce {description}: {value} to type {ty_name}"),
         location: None,
     })
+}
+
+fn coerce_input_object_fields(
+    schema: &Valid<Schema>,
+    description: &std::fmt::Arguments<'_>,
+    ty_name: &Name,
+    ty_def: &InputObjectType,
+    object: &JsonMap,
+    guard: &mut DepthGuard<'_>,
+) -> Result<JsonMap, InputCoercionError> {
+    let mut coerced = JsonMap::with_capacity(object.len());
+    for (key, field_value) in object {
+        let Some(field_def) = ty_def.fields.get(key.as_str()) else {
+            continue;
+        };
+        let field_value = coerce_variable_value(
+            schema,
+            &format_args!("input field {ty_name}.{}", key.as_str()),
+            &field_def.ty,
+            field_value,
+            guard
+                .increment()
+                .map_err(|_| nested_too_deeply(description))?,
+        )?;
+        coerced.insert(key.clone(), field_value);
+    }
+    for (field_name, field_def) in &ty_def.fields {
+        if coerced.contains_key(field_name.as_str()) {
+            continue;
+        }
+        if let Some(default) = &field_def.default_value {
+            let default = coerce_default_value(
+                schema,
+                &format_args!("input field {ty_name}.{field_name}"),
+                &field_def.ty,
+                default,
+                guard
+                    .increment()
+                    .map_err(|_| nested_too_deeply(description))?,
+            )?;
+            coerced.insert(field_name.as_str(), default);
+        } else if field_def.ty.is_non_null() {
+            return Err(InputCoercionError::ValueError {
+                message: format!(
+                    "Missing value for non-null input object field {ty_name}.{field_name}"
+                ),
+                location: None,
+            });
+        }
+    }
+    Ok(coerced)
 }
 
 /// Converts a constant GraphQL value (like a default value) to JSON.
