@@ -35,7 +35,7 @@ Or add this to your `Cargo.toml` for a manual installation:
 ```toml
 # Just an example, change to the necessary package version.
 [dependencies]
-apollo-parser = "0.9.0-beta.3"
+apollo-parser = "0.9.0-beta.4"
 ```
 
 ## Rust versions
