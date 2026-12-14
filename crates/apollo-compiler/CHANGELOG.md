@@ -17,7 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 ## Documentation-->
 
-# [1.33.3](https://crates.io/crates/apollo-compiler/1.33.3) - 2026-12-14
+# [x.x.x] (unreleased) - 2026-mm-dd
 
 ## Fixes
 
@@ -48,6 +48,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   accepted. It is now rejected with the existing variable usage error.
   Documents that were previously valid may now fail validation.
 
+[tninesling]: https://github.com/tninesling
+[pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
+
+# [1.33.3](https://crates.io/crates/apollo-compiler/1.33.3) - 2026-12-14
+
 ## Maintenance
 
 - **Copy input objects once in variable coercion - [tninesling], [pull/1187]**
@@ -62,7 +67,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   copying them.
 
 [tninesling]: https://github.com/tninesling
-[pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
 [pull/1186]: https://github.com/apollographql/apollo-rs/pull/1186
 [pull/1187]: https://github.com/apollographql/apollo-rs/pull/1187
 
