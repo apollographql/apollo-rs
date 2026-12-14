@@ -609,10 +609,19 @@ impl Checkpoint {
 mod tests {
     use super::DEFAULT_RECURSION_LIMIT;
     use crate::cst;
+    use crate::cst::CstNode;
     use crate::Error;
     use crate::Parser;
     use crate::SyntaxTree;
     use expect_test::expect;
+
+    #[test]
+    fn unexpected_token_in_type_position_stays_in_the_tree() {
+        for source in ["query($v: [\"\"]) { a }", "query($v: \"\") { a }"] {
+            let cst = Parser::new(source).parse();
+            assert_eq!(CstNode::source_string(&cst.document()), source);
+        }
+    }
 
     #[test]
     fn limited_mid_node() {
