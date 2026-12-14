@@ -3,7 +3,10 @@ use crate::collections::HashMap;
 use crate::collections::HashSet;
 use crate::executable;
 use crate::validation::diagnostics::DiagnosticData;
+use crate::validation::diagnostics::VariableUsagePosition;
+use crate::validation::value::validate_unique_input_object_fields;
 use crate::validation::value::value_of_correct_type;
+use crate::validation::value::VariablePosition;
 use crate::validation::DepthCounter;
 use crate::validation::DepthGuard;
 use crate::validation::DiagnosticList;
@@ -40,13 +43,18 @@ pub(crate) fn validate_variable_definitions(
                     if let Some(default) = &variable.default_value {
                         // Default values are "const", not allowed to refer to other variables:
                         let var_defs_in_scope = &[];
+                        validate_unique_input_object_fields(diagnostics, default);
+                        let position = VariablePosition {
+                            position: VariableUsagePosition::VariableDefault(variable.name.clone()),
+                            ty,
+                            default_value: None,
+                        };
                         value_of_correct_type(
                             diagnostics,
                             schema,
-                            ty,
                             default,
                             var_defs_in_scope,
-                            None,
+                            position,
                         );
                     }
                 }
@@ -271,75 +279,58 @@ pub(crate) fn validate_unused_variables(
 
 pub(crate) fn validate_variable_usage(
     diagnostics: &mut DiagnosticList,
-    var_usage: &Node<ast::InputValueDefinition>,
-    var_defs: &[Node<ast::VariableDefinition>],
-    argument: &Node<ast::Argument>,
-) -> Result<(), ()> {
-    if let ast::Value::Variable(var_name) = &*argument.value {
-        // Let var_def be the VariableDefinition named
-        // variable_name defined within operation.
-        let var_def = var_defs.iter().find(|v| v.name == *var_name);
-        if let Some(var_def) = var_def {
-            let is_allowed = is_variable_usage_allowed(
-                var_def,
-                &var_usage.ty,
-                var_usage.default_value.is_some(),
-            );
-            if !is_allowed {
-                diagnostics.push(
-                    argument.location(),
-                    DiagnosticData::DisallowedVariableUsage {
-                        variable: var_def.name.clone(),
-                        variable_type: (*var_def.ty).clone(),
-                        variable_location: var_def.location(),
-                        argument: argument.name.clone(),
-                        argument_type: (*var_usage.ty).clone(),
-                        argument_location: argument.location(),
-                    },
-                );
-                return Err(());
-            }
-        } else {
-            // If the variable is not defined, we raise an error in `value.rs`
-        }
+    location: Option<SourceSpan>,
+    var_def: &Node<ast::VariableDefinition>,
+    var_usage: &VariablePosition<'_>,
+) {
+    if !is_variable_usage_allowed(var_def, var_usage) {
+        diagnostics.push(
+            location,
+            DiagnosticData::DisallowedVariableUsage {
+                variable: var_def.name.clone(),
+                variable_type: (*var_def.ty).clone(),
+                variable_location: var_def.location(),
+                position: var_usage.position.clone(),
+                position_type: (**var_usage.ty).clone(),
+            },
+        );
     }
-
-    Ok(())
 }
 
-/// Spec rule 5.8.5 "All Variable Usages Are Allowed".
-///
-/// Takes the location as constituent pieces — `location_ty` is the expected type at the
-/// Argument, ObjectField, or ListValue entry where the variable usage is located, and
-/// `location_has_default` is whether a default value is declared at that position.
-/// This shape lets the check be shared with positions that don't have a dedicated
-/// definition node (e.g. list value entries during recursive value validation).
-///
-/// <https://spec.graphql.org/September2026/#sec-All-Variable-Usages-Are-Allowed>
-pub(crate) fn is_variable_usage_allowed(
+fn is_variable_usage_allowed(
     variable_def: &ast::VariableDefinition,
-    location_ty: &ast::Type,
-    location_has_default: bool,
+    variable_usage: &VariablePosition<'_>,
 ) -> bool {
     // 1. Let variable_ty be the expected type of variable_def.
     let variable_ty = &variable_def.ty;
+    // 2. Let location_ty be the expected type of the Argument,
+    // ObjectField, or ListValue entry where variableUsage is
+    // located.
+    let location_ty = variable_usage.ty;
     // 3. if location_ty is a non-null type AND variable_ty is
     // NOT a non-null type:
     if location_ty.is_non_null() && !variable_ty.is_non_null() {
         // 3.a. let hasNonNullVariableDefaultValue be true
         // if a default value exists for variableDefinition
         // and is not the value null.
-        let has_non_null_default_value = variable_def.default_value.is_some();
+        let has_non_null_default_value = variable_def
+            .default_value
+            .as_ref()
+            .is_some_and(|default| !default.is_null());
+        // 3.b. Let hasLocationDefaultValue be true if a default
+        // value exists for the Argument or ObjectField where
+        // variableUsage is located.
+        let has_location_default_value = variable_usage.default_value.is_some();
         // 3.c. If hasNonNullVariableDefaultValue is NOT true
         // AND hasLocationDefaultValue is NOT true, return
         // false.
-        if !has_non_null_default_value && !location_has_default {
+        if !has_non_null_default_value && !has_location_default_value {
             return false;
         }
 
         // 3.d. Let nullable_location_ty be the unwrapped
         // nullable type of location_ty.
-        return variable_ty.is_assignable_to(&location_ty.clone().nullable());
+        return variable_ty.is_assignable_to(&location_ty.as_ref().clone().nullable());
     }
 
     variable_ty.is_assignable_to(location_ty)
