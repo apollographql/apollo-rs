@@ -141,3 +141,54 @@ fn duplicate_input_object_fields() {
         "#]],
     );
 }
+
+#[test]
+fn duplicate_fields_reported_once_per_argument() {
+    expect_errors(
+        r#"
+      query A($x: Int) { ...F }
+      query B($x: Int) { ...F }
+      fragment F on Query {
+        typed(arg: { a: $x, a: 1 })
+        field(unknown: { a: 1, a: 2 })
+      }
+    "#,
+        expect![[r#"
+            Error: the input field `a` is provided multiple times
+               ╭─[ query.graphql:4:23 ]
+               │
+             4 │   typed(arg: { a: $x, a: 1 })
+               │                ┬      ┬  
+               │                ╰───────── previously provided `a` here
+               │                       │  
+               │                       ╰── `a` provided again here
+               │ 
+               │ Help: `a` field must only be provided once in an input object.
+            ───╯
+            Error: the argument `unknown` is not supported by `Query.field`
+                ╭─[ query.graphql:5:9 ]
+                │
+              5 │   field(unknown: { a: 1, a: 2 })
+                │         ───────────┬───────────  
+                │                    ╰───────────── argument by this name not found
+                │
+                ├─[ schema.graphql:12:3 ]
+                │
+             12 │   field(arg: JSON, arg1: JSON, arg2: JSON): Int
+                │   ──────────────────────┬──────────────────────  
+                │                         ╰──────────────────────── Query.field defined here
+            ────╯
+            Error: the input field `a` is provided multiple times
+               ╭─[ query.graphql:5:26 ]
+               │
+             5 │   field(unknown: { a: 1, a: 2 })
+               │                    ┬     ┬  
+               │                    ╰──────── previously provided `a` here
+               │                          │  
+               │                          ╰── `a` provided again here
+               │ 
+               │ Help: `a` field must only be provided once in an input object.
+            ───╯
+        "#]],
+    );
+}

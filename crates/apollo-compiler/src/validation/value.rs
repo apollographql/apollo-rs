@@ -46,7 +46,6 @@ pub(crate) fn validate_values(
     argument: &Node<ast::Argument>,
     var_defs: &[Node<ast::VariableDefinition>],
 ) {
-    validate_unique_input_object_fields(diagnostics, &argument.value);
     value_of_correct_type(diagnostics, schema, ty, &argument.value, var_defs);
 }
 
