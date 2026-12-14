@@ -551,10 +551,7 @@ impl DiagnosticData {
             }
             DiagnosticData::InputObjectDefaultValueCycle { trace, .. } => {
                 report.with_label_opt(main_location, "input object with cyclical default values");
-                for pair in trace.windows(2) {
-                    let [(coordinate, location), (next, _)] = pair else {
-                        continue;
-                    };
+                for ((coordinate, location), (next, _)) in trace.iter().zip(trace.iter().skip(1)) {
                     report.with_label_opt(
                         *location,
                         format_args!("`{coordinate}` uses the default value of `{next}` here"),
