@@ -550,3 +550,101 @@ fn variables_in_const_contexts() {
         expected_schema_errors + expected_executable_errors
     )
 }
+
+#[test]
+fn nested_variable_usages_are_checked() {
+    let schema = apollo_compiler::Schema::parse_and_validate(
+        r#"
+        type Query {
+          top(x: Int!): Int
+          list(x: [Int!]): Int
+          obj(x: In): Int
+          json(x: JSON!): Int
+        }
+        scalar JSON
+        input In {
+          a: Int!
+          b: Int! = 1
+        }
+        "#,
+        "schema.graphql",
+    )
+    .unwrap();
+    let errors = apollo_compiler::ExecutableDocument::parse_and_validate(
+        &schema,
+        r#"
+        query ($v: Int, $w: Int!, $j: JSON) {
+          top(x: $v)
+          list(x: [$v, $w])
+          obj(x: { a: $v, b: $v })
+          json(x: [$j])
+        }
+        "#,
+        "query.graphql",
+    )
+    .expect_err("nullable variables in non-null positions")
+    .errors;
+    let expected = expect_test::expect![[r#"
+        Error: variable `$v` of type `Int` cannot be used for argument `x` of type `Int!`
+           ╭─[ query.graphql:3:18 ]
+           │
+         2 │         query ($v: Int, $w: Int!, $j: JSON) {
+           │                ───┬───  
+           │                   ╰───── variable `$v` of type `Int` is declared here
+         3 │           top(x: $v)
+           │                  ─┬  
+           │                   ╰── variable `$v` used here
+        ───╯
+        Error: variable `$v` of type `Int` cannot be used for a list item of type `Int!`
+           ╭─[ query.graphql:4:20 ]
+           │
+         2 │         query ($v: Int, $w: Int!, $j: JSON) {
+           │                ───┬───  
+           │                   ╰───── variable `$v` of type `Int` is declared here
+           │ 
+         4 │           list(x: [$v, $w])
+           │                    ─┬  
+           │                     ╰── variable `$v` used here
+        ───╯
+        Error: variable `$v` of type `Int` cannot be used for input field `a` of type `Int!`
+           ╭─[ query.graphql:5:23 ]
+           │
+         2 │         query ($v: Int, $w: Int!, $j: JSON) {
+           │                ───┬───  
+           │                   ╰───── variable `$v` of type `Int` is declared here
+           │ 
+         5 │           obj(x: { a: $v, b: $v })
+           │                       ─┬  
+           │                        ╰── variable `$v` used here
+        ───╯
+    "#]];
+    expected.assert_eq(&errors.to_string());
+}
+
+#[test]
+fn null_default_value_does_not_satisfy_non_null_position() {
+    let schema = apollo_compiler::Schema::parse_and_validate(
+        "type Query { g(x: Int!): Int }",
+        "schema.graphql",
+    )
+    .unwrap();
+    let errors = apollo_compiler::ExecutableDocument::parse_and_validate(
+        &schema,
+        "query A($v: Int = null) { g(x: $v) } query B($v: Int = 1) { g(x: $v) }",
+        "query.graphql",
+    )
+    .expect_err("a null default must not make a nullable variable non-null")
+    .errors;
+    let expected = expect_test::expect![[r#"
+        Error: variable `$v` of type `Int` cannot be used for argument `x` of type `Int!`
+           ╭─[ query.graphql:1:32 ]
+           │
+         1 │ query A($v: Int = null) { g(x: $v) } query B($v: Int = 1) { g(x: $v) }
+           │         ───────┬──────         ─┬  
+           │                ╰─────────────────── variable `$v` of type `Int` is declared here
+           │                                 │  
+           │                                 ╰── variable `$v` used here
+        ───╯
+    "#]];
+    expected.assert_eq(&errors.to_string());
+}

@@ -13,6 +13,45 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Coercion now returns an error when an input value, including the default
   values it pulls in, nests more than 128 levels deep.
 
+- **Reject duplicate fields in input object values - [tninesling], [pull/1175]**
+
+  The spec's Input Object Field Uniqueness rule requires each field in an
+  input object value to be provided at most once. Values like
+  `{ f(o: { a: 1, a: 2 }) }` were accepted before and are now rejected with a
+  new validation error. This applies at any nesting depth in executable
+  documents, covering field and directive arguments and variable default
+  values, and in directive arguments in SDL. Object values passed to custom
+  scalars are checked too. Default values in schema definitions are not
+  checked yet. Documents that were previously valid may now fail validation.
+
+- **Compare list argument lengths when merging fields - [tninesling], [pull/1175]**
+
+  Field merging requires fields with the same response name to have identical
+  arguments. List arguments of different lengths, such as
+  `{ f(a: [1]) f(a: [1, 2]) }`, were treated as identical when one list was a
+  prefix of the other. They are now reported as conflicting arguments.
+  Documents that were previously valid may now fail validation.
+
+- **Do not treat a `null` variable default as satisfying a non-null position - [tninesling], [pull/1175]**
+
+  A nullable variable may be used where a non-null value is expected only if
+  it has a default value that is not `null`. A `null` default counted as a
+  default, so `query ($v: Int = null) { g(x: $v) }` with `x: Int!` was
+  accepted. It is now rejected with the existing variable usage error.
+  Documents that were previously valid may now fail validation.
+
+- **Check variables nested in lists and input objects - [tninesling], [pull/1176]**
+
+  A variable inside a list or input object value was only checked for the right
+  named type, so `list(x: [$v])` with `$v: Int` and `x: [Int!]` was accepted.
+  Nested variables now get the same nullability and list checks as variables
+  passed directly to an argument. Documents that relied on this may now fail
+  validation.
+
+  Disallowed variable usage errors now point at the variable (`$v`) instead of
+  the whole argument (`x: $v`). A nested variable with the wrong named type now
+  gets the variable usage error instead of "expected value of type ...".
+
 ## Maintenance
 
 - **Copy input objects once in variable coercion - [tninesling], [pull/1188]**
@@ -26,7 +65,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The order-independent hash for arguments combined items with XOR, so an
   item listed twice contributed nothing.
 
+- **Share argument values in conflicting field argument diagnostics - [tninesling], [pull/1186]**
+
+  The diagnostic now references the argument values in the document instead of
+  copying them.
+
 [tninesling]: https://github.com/tninesling
+[pull/1175]: https://github.com/apollographql/apollo-rs/pull/1175
+[pull/1176]: https://github.com/apollographql/apollo-rs/pull/1176
+[pull/1186]: https://github.com/apollographql/apollo-rs/pull/1186
 [pull/1188]: https://github.com/apollographql/apollo-rs/pull/1188
 [pull/1190]: https://github.com/apollographql/apollo-rs/pull/1190
 [pull/1192]: https://github.com/apollographql/apollo-rs/pull/1192

@@ -1,26 +1,18 @@
 use crate::ast;
+use crate::collections::HashMap;
 use crate::coordinate::TypeAttributeCoordinate;
 use crate::parser::SourceSpan;
 use crate::schema;
 use crate::validation::diagnostics::DiagnosticData;
-use crate::validation::variable::is_variable_usage_allowed;
+use crate::validation::diagnostics::VariableUsagePosition;
 use crate::validation::DiagnosticList;
 use crate::Name;
 use crate::Node;
 
-/// The Argument, ObjectField, or other position into which a value (or nested value)
-/// is being written.  Threaded through recursive value validation so the Variable arm
-/// can apply spec rule 5.8.5 against the *innermost* position, and emit a
-/// `DisallowedVariableUsage` diagnostic that names that position.
-#[derive(Clone, Copy)]
 pub(crate) struct VariablePosition<'a> {
-    /// Position name — argument name at the top level, field name when recursing into
-    /// an input object.
-    name: &'a Name,
-    /// Source location of the position's definition.
-    location: Option<SourceSpan>,
-    /// Whether the position declares a default value, per spec rule 5.8.5 step 3.b.
-    has_default: bool,
+    pub(crate) position: VariableUsagePosition,
+    pub(crate) ty: &'a Node<ast::Type>,
+    pub(crate) default_value: Option<&'a Node<ast::Value>>,
 }
 
 fn unsupported_type(
@@ -45,42 +37,57 @@ pub(crate) fn validate_argument_value(
     argument: &Node<ast::Argument>,
     var_defs: &[Node<ast::VariableDefinition>],
 ) {
-    if super::variable::validate_variable_usage(diagnostics, definition, var_defs, argument).is_ok()
-    {
-        validate_values(diagnostics, schema, definition, argument, var_defs);
-    }
+    let position = VariablePosition {
+        position: VariableUsagePosition::Argument(argument.name.clone()),
+        ty: &definition.ty,
+        default_value: definition.default_value.as_ref(),
+    };
+    value_of_correct_type(diagnostics, schema, &argument.value, var_defs, position);
 }
 
-pub(crate) fn validate_values(
+/// Implements the Input Object Field Uniqueness validation.
+/// https://spec.graphql.org/September2026/#sec-Input-Object-Field-Uniqueness
+pub(crate) fn validate_unique_input_object_fields(
     diagnostics: &mut DiagnosticList,
-    schema: &crate::Schema,
-    arg_definition: &Node<ast::InputValueDefinition>,
-    argument: &Node<ast::Argument>,
-    var_defs: &[Node<ast::VariableDefinition>],
+    value: &Node<ast::Value>,
 ) {
-    let position = VariablePosition {
-        name: &arg_definition.name,
-        location: arg_definition.location(),
-        has_default: arg_definition.default_value.is_some(),
-    };
-    value_of_correct_type(
-        diagnostics,
-        schema,
-        &arg_definition.ty,
-        &argument.value,
-        var_defs,
-        Some(position),
-    );
+    match &**value {
+        ast::Value::List(items) => {
+            for item in items {
+                validate_unique_input_object_fields(diagnostics, item);
+            }
+        }
+        ast::Value::Object(fields) => {
+            let mut seen = HashMap::<&Name, Option<SourceSpan>>::default();
+            for (name, field_value) in fields {
+                if let Some(&original_definition) = seen.get(name) {
+                    let redefined_definition = name.location();
+                    diagnostics.push(
+                        redefined_definition,
+                        DiagnosticData::UniqueInputObjectField {
+                            name: name.clone(),
+                            original_definition,
+                            redefined_definition,
+                        },
+                    );
+                } else {
+                    seen.insert(name, name.location());
+                }
+                validate_unique_input_object_fields(diagnostics, field_value);
+            }
+        }
+        _ => {}
+    }
 }
 
 pub(crate) fn value_of_correct_type(
     diagnostics: &mut DiagnosticList,
     schema: &crate::Schema,
-    ty: &Node<ast::Type>,
     arg_value: &Node<ast::Value>,
     var_defs: &[Node<ast::VariableDefinition>],
-    position: Option<VariablePosition<'_>>,
+    position: VariablePosition<'_>,
 ) {
+    let ty = position.ty;
     let Some(type_definition) = schema.types.get(ty.inner_named_type()) else {
         return;
     };
@@ -178,24 +185,12 @@ pub(crate) fn value_of_correct_type(
         }
         ast::Value::Variable(var_name) => {
             if let Some(var_def) = var_defs.iter().find(|v| v.name == *var_name) {
-                let location_has_default = position.is_some_and(|p| p.has_default);
-                if !is_variable_usage_allowed(var_def, ty, location_has_default) {
-                    if let Some(pos) = position {
-                        diagnostics.push(
-                            arg_value.location(),
-                            DiagnosticData::DisallowedVariableUsage {
-                                variable: var_name.clone(),
-                                variable_type: (*var_def.ty).clone(),
-                                variable_location: var_def.location(),
-                                argument: pos.name.clone(),
-                                argument_type: (**ty).clone(),
-                                argument_location: pos.location,
-                            },
-                        );
-                    } else {
-                        unsupported_type(diagnostics, arg_value, ty);
-                    }
-                }
+                super::variable::validate_variable_usage(
+                    diagnostics,
+                    arg_value.location(),
+                    var_def,
+                    &position,
+                );
             } else {
                 diagnostics.push(
                     arg_value.location(),
@@ -238,25 +233,20 @@ pub(crate) fn value_of_correct_type(
             if !accepts_list {
                 unsupported_type(diagnostics, arg_value, ty)
             } else {
-                let item_type = ty.same_location(ty.item_type().clone());
+                let item_type = if ty.is_list() {
+                    ty.item_type().clone()
+                } else {
+                    ty.as_ref().clone().nullable()
+                };
+                let item_type = ty.same_location(item_type);
                 if type_definition.is_input_type() {
                     for v in li {
-                        // Per spec rule 5.8.5, a list value entry's location_ty is the
-                        // item type — but it carries no default of its own.  Inherit the
-                        // enclosing position's name/location so a nested variable error
-                        // still names the surrounding argument or field.
-                        let item_position = position.map(|p| VariablePosition {
-                            has_default: false,
-                            ..p
-                        });
-                        value_of_correct_type(
-                            diagnostics,
-                            schema,
-                            &item_type,
-                            v,
-                            var_defs,
-                            item_position,
-                        );
+                        let item_position = VariablePosition {
+                            position: VariableUsagePosition::ListItem,
+                            ty: &item_type,
+                            default_value: None,
+                        };
+                        value_of_correct_type(diagnostics, schema, v, var_defs, item_position);
                     }
                 } else {
                     unsupported_type(diagnostics, arg_value, &item_type);
@@ -331,11 +321,6 @@ pub(crate) fn value_of_correct_type(
                     let used_val = obj.iter().find(|(obj_name, ..)| obj_name == input_name);
 
                     if let Some((_, v)) = used_val {
-                        let field_position = VariablePosition {
-                            name: input_name,
-                            location: f.location(),
-                            has_default: f.default_value.is_some(),
-                        };
                         // @oneOf: coerce the field's declared nullable type to non-null
                         // so the generic Null and Variable arms reject `null` literals
                         // and nullable variables at this position.
@@ -346,14 +331,12 @@ pub(crate) fn value_of_correct_type(
                         } else {
                             ty
                         };
-                        value_of_correct_type(
-                            diagnostics,
-                            schema,
-                            effective_ty,
-                            v,
-                            var_defs,
-                            Some(field_position),
-                        );
+                        let field_position = VariablePosition {
+                            position: VariableUsagePosition::InputField(input_name.clone()),
+                            ty: effective_ty,
+                            default_value: f.default_value.as_ref(),
+                        };
+                        value_of_correct_type(diagnostics, schema, v, var_defs, field_position);
                     }
                 })
             }

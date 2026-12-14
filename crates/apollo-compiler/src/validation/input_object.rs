@@ -6,7 +6,9 @@ use crate::schema::validation::BuiltInScalars;
 use crate::schema::ExtendedType;
 use crate::schema::InputObjectType;
 use crate::validation::diagnostics::DiagnosticData;
+use crate::validation::diagnostics::VariableUsagePosition;
 use crate::validation::value::value_of_correct_type;
+use crate::validation::value::VariablePosition;
 use crate::validation::DiagnosticList;
 use crate::Name;
 use crate::Node;
@@ -336,14 +338,12 @@ pub(crate) fn validate_input_value_definitions(
             if schema.validate_default_values {
                 if let Some(default) = &input_value.default_value {
                     let var_defs = &[];
-                    value_of_correct_type(
-                        diagnostics,
-                        schema,
-                        &input_value.ty,
-                        default,
-                        var_defs,
-                        None,
-                    );
+                    let position = VariablePosition {
+                        position: VariableUsagePosition::InputField(input_value.name.clone()),
+                        ty: &input_value.ty,
+                        default_value: None,
+                    };
+                    value_of_correct_type(diagnostics, schema, default, var_defs, position);
                 }
             }
         } else if is_built_in {

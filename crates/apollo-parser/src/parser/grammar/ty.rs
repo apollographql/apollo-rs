@@ -27,7 +27,10 @@ use crate::T;
 pub(crate) fn ty(p: &mut Parser) {
     match parse(p) {
         Ok(_) => (),
-        Err(Some(token)) => p.err_at_token(&token, "expected a type"),
+        Err(Some(token)) => {
+            p.err_at_token(&token, "expected a type");
+            push_unexpected_token(p, token);
+        }
         Err(None) => p.err("expected a type"),
     }
 }
@@ -47,11 +50,15 @@ pub(crate) fn root_ty(p: &mut Parser) {
     match token {
         Some(token) => {
             p.err_at_token(&token, "expected a type");
-            if token.kind() != TokenKind::Eof {
-                p.push_token(SyntaxKind::ERROR, token);
-            }
+            push_unexpected_token(p, token);
         }
         None => p.err("expected a type"),
+    }
+}
+
+fn push_unexpected_token<'a>(p: &mut Parser<'a>, token: Token<'a>) {
+    if token.kind() != TokenKind::Eof {
+        p.push_token(SyntaxKind::ERROR, token);
     }
 }
 
@@ -78,6 +85,7 @@ fn parse<'a>(p: &mut Parser<'a>) -> Result<(), Option<Token<'a>>> {
                 // TODO(@goto-bus-stop) ideally the span here would point to the entire list
                 // type, so both opening and closing brackets `[]`.
                 p.err_at_token(&token, "expected item type");
+                push_unexpected_token(p, token);
             }
             p.expect(T![']'], S![']']);
         }
