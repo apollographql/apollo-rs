@@ -16,6 +16,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## BREAKING
+
+- **Upgrade rowan to 0.17 - [tninesling], [pull/1204]**
+
+  rowan 0.17 removes mutable syntax trees, so `CstNode::clone_for_update` is
+  removed. `SyntaxNode`, `SyntaxToken` and the other rowan types apollo-parser
+  re-exports no longer have mutation methods. Use `clone_subtree` to get an
+  owned copy of a node.
+
+[tninesling]: https://github.com/tninesling
+[pull/1204]: https://github.com/apollographql/apollo-rs/pull/1204
+
 # [0.9.0-beta.4](https://crates.io/crates/apollo-parser/0.9.0-beta.4) - 2026-12-14
 
 ## Fixes
