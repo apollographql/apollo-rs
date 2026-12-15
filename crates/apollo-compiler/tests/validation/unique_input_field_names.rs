@@ -192,3 +192,32 @@ fn duplicate_fields_reported_once_per_argument() {
         "#]],
     );
 }
+
+#[test]
+fn duplicate_fields_in_schema_default_values() {
+    let schema = r#"
+        scalar JSON
+        input In { x: Int, nested: In }
+        input Defaults { a: In = { x: 1, x: 2 } }
+        directive @d(a: [In] = [{ nested: { x: 1, x: 2 } }]) on FIELD
+        type Query { f(a: In = { x: 1, x: 2 }, j: JSON = { y: 1, y: 2 }): Int }
+    "#;
+
+    Schema::builder()
+        .validate_default_values(false)
+        .parse(schema, "schema.graphql")
+        .build()
+        .expect("schema builds")
+        .validate()
+        .expect("default value validation is disabled");
+
+    let errors = Schema::parse_and_validate(schema, "schema.graphql")
+        .expect_err("duplicate fields in default values")
+        .errors
+        .to_string();
+    assert_eq!(
+        errors.matches("is provided multiple times").count(),
+        4,
+        "{errors}"
+    );
+}
