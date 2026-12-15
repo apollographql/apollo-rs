@@ -218,3 +218,38 @@ type Product {
         "{errors}"
     );
 }
+
+#[test]
+fn subscription_root_fields_are_counted_by_response_name() {
+    let schema = r#"
+type Query { a: Int }
+type Message { body: String sender: String }
+type Subscription { newMessage: Message }
+"#;
+    let schema = apollo_compiler::Schema::parse_and_validate(schema, "schema.graphql").unwrap();
+
+    apollo_compiler::ExecutableDocument::parse_and_validate(
+        &schema,
+        r#"
+subscription {
+  newMessage { body }
+  ... on Subscription { newMessage { sender } }
+}
+"#,
+        "same_response_name.graphql",
+    )
+    .expect("one response name is a single root field");
+
+    let errors = apollo_compiler::ExecutableDocument::parse_and_validate(
+        &schema,
+        "subscription { a: newMessage { body } b: newMessage { body } }",
+        "two_aliases.graphql",
+    )
+    .expect_err("two response names are two root fields")
+    .errors
+    .to_string();
+    assert!(
+        errors.contains("There are 2 root fields: a, b."),
+        "{errors}"
+    );
+}
