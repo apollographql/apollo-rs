@@ -177,15 +177,17 @@ pub(super) fn walk_selections_with_deduped_fragments<'doc>(
     )
 }
 
-pub(crate) fn variables_in_value(value: &ast::Value) -> impl Iterator<Item = &Name> + '_ {
+pub(crate) fn variables_in_value(
+    value: &Node<ast::Value>,
+) -> impl Iterator<Item = (&Name, Option<SourceSpan>)> + '_ {
     let mut value_stack = vec![value];
     std::iter::from_fn(move || {
         while let Some(value) = value_stack.pop() {
-            match value {
-                ast::Value::Variable(variable) => return Some(variable),
-                ast::Value::List(list) => value_stack.extend(list.iter().map(|value| &**value)),
+            match &**value {
+                ast::Value::Variable(variable) => return Some((variable, value.location())),
+                ast::Value::List(list) => value_stack.extend(list.iter().rev()),
                 ast::Value::Object(fields) => {
-                    value_stack.extend(fields.iter().map(|(_, value)| &**value))
+                    value_stack.extend(fields.iter().rev().map(|(_, value)| value))
                 }
                 _ => (),
             }
@@ -194,8 +196,27 @@ pub(crate) fn variables_in_value(value: &ast::Value) -> impl Iterator<Item = &Na
     })
 }
 
+/// Implements the All Variable Uses Defined validation for every variable in `value`.
+/// https://spec.graphql.org/September2026/#sec-All-Variable-Uses-Defined
+pub(crate) fn validate_variable_uses_defined(
+    diagnostics: &mut DiagnosticList,
+    value: &Node<ast::Value>,
+    var_defs: &[Node<ast::VariableDefinition>],
+) {
+    for (name, location) in variables_in_value(value) {
+        if !var_defs.iter().any(|def| def.name == *name) {
+            diagnostics.push(
+                location,
+                DiagnosticData::UndefinedVariable { name: name.clone() },
+            );
+        }
+    }
+}
+
 fn variables_in_arguments(args: &[Node<ast::Argument>]) -> impl Iterator<Item = &Name> + '_ {
-    args.iter().flat_map(|arg| variables_in_value(&arg.value))
+    args.iter()
+        .flat_map(|arg| variables_in_value(&arg.value))
+        .map(|(name, _)| name)
 }
 
 fn variables_in_directives(
