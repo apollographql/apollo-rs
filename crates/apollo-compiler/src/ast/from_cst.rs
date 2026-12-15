@@ -24,7 +24,7 @@ impl Document {
         let cx = Cx { file_id };
         Self {
             sources,
-            definitions: Green::root(syntax, &green)
+            definitions: Green::root(syntax, green)
                 .children()
                 .filter_map(|def| cx.definition(def))
                 .collect(),
@@ -38,13 +38,13 @@ pub(crate) fn convert_selection_set(
 ) -> Vec<ast::Selection> {
     let syntax = selection_set.syntax();
     let green = syntax.green();
-    Cx { file_id }.selection_set(Green::root(syntax, &green))
+    Cx { file_id }.selection_set(Green::root(syntax, green))
 }
 
 pub(crate) fn convert_type(ty: &cst::Type, file_id: FileId) -> Option<ast::Type> {
     let syntax = ty.syntax();
     let green = syntax.green();
-    Cx { file_id }.ty(Green::root(syntax, &green))
+    Cx { file_id }.ty(Green::root(syntax, green))
 }
 
 /// A CST node read straight from the green tree.
