@@ -2040,6 +2040,24 @@ mod input_field_default_values {
         // The schema is valid (no errors) even with a bad default
         assert!(schema.types.contains_key("MyInput"));
     }
+
+    #[test]
+    fn opt_out_of_default_value_cycle_validation() {
+        let schema_input = r#"
+            type Query { field(arg: A): String }
+            input A { b: B = {} }
+            input B { a: A = {} }
+        "#;
+        assert!(Schema::parse_and_validate(schema_input, "schema.graphql").is_err());
+
+        Schema::builder()
+            .validate_default_values(false)
+            .parse(schema_input, "schema.graphql")
+            .build()
+            .expect("schema builds")
+            .validate()
+            .expect("cycle check is skipped");
+    }
 }
 
 mod input_object_cycles {
