@@ -8,6 +8,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Fixes
 
+- **Skip the default value cycle check when default value validation is disabled - [tninesling], [pull/1200]**
+
+  `SchemaBuilder::validate_default_values(false)` now also turns off the
+  `InputObjectDefaultValueHasCycle()` check added in 2.0.0-beta.4.
+
 - **Report undefined variables in custom scalar objects - [tninesling], [pull/1202]**
 
   Variables inside an object literal passed to a custom scalar, like
@@ -15,6 +20,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   now reported. Documents that were previously valid may now fail validation.
 
 [tninesling]: https://github.com/tninesling
+[pull/1200]: https://github.com/apollographql/apollo-rs/pull/1200
 [pull/1202]: https://github.com/apollographql/apollo-rs/pull/1202
 
 # [2.0.0-beta.4](https://crates.io/crates/apollo-compiler/2.0.0-beta.4) - 2026-12-14
