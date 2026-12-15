@@ -4,6 +4,15 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Skip the default value cycle check when default value validation is disabled - [tninesling], [pull/xxxx]**
+
+  `SchemaBuilder::validate_default_values(false)` now also turns off the
+  `InputObjectDefaultValueHasCycle()` check added in 2.0.0-beta.4.
+
 # [2.0.0-beta.4](https://crates.io/crates/apollo-compiler/2.0.0-beta.4) - 2026-12-14
 
 ## Features
