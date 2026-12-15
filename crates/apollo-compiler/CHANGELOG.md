@@ -26,10 +26,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `{ s(a: { x: $u }) }`, were never checked. Undefined variables there are
   now reported. Documents that were previously valid may now fail validation.
 
+- **Reject duplicate fields in schema default values - [tninesling], [pull/1203]**
+
+  Default values on arguments and input fields in SDL, like
+  `input D { a: In = { x: 1, x: 2 } }`, are now checked for duplicate input
+  fields. The check is skipped when `SchemaBuilder::validate_default_values(false)`
+  is set. Schemas that were previously valid may now fail validation.
+
 [tninesling]: https://github.com/tninesling
 [pull/1200]: https://github.com/apollographql/apollo-rs/pull/1200
 [pull/1201]: https://github.com/apollographql/apollo-rs/pull/1201
 [pull/1202]: https://github.com/apollographql/apollo-rs/pull/1202
+[pull/1203]: https://github.com/apollographql/apollo-rs/pull/1203
 
 # [2.0.0-beta.4](https://crates.io/crates/apollo-compiler/2.0.0-beta.4) - 2026-12-14
 

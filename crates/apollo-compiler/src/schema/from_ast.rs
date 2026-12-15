@@ -99,8 +99,8 @@ impl SchemaBuilder {
     /// against their declared types during schema validation.
     ///
     /// Defaults to `true`. Set to `false` to accept schemas where default values
-    /// don't match their field or argument types, or where input object default
-    /// values form a cycle.
+    /// don't match their field or argument types, provide an input field more than
+    /// once, or form a cycle between input objects.
     pub fn validate_default_values(mut self, enabled: bool) -> Self {
         self.validate_default_values = enabled;
         self

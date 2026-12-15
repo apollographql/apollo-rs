@@ -8,6 +8,7 @@ use crate::schema::ExtendedType;
 use crate::schema::InputObjectType;
 use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::diagnostics::VariableUsagePosition;
+use crate::validation::value::validate_unique_input_object_fields;
 use crate::validation::value::value_of_correct_type;
 use crate::validation::value::VariablePosition;
 use crate::validation::DiagnosticList;
@@ -668,6 +669,7 @@ pub(crate) fn validate_input_value_definitions(
             }
             if schema.validate_default_values {
                 if let Some(default) = &input_value.default_value {
+                    validate_unique_input_object_fields(diagnostics, default);
                     let var_defs = &[];
                     let position = VariablePosition {
                         position: VariableUsagePosition::InputField(input_value.name.clone()),
