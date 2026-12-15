@@ -5,6 +5,7 @@ use crate::parser::SourceSpan;
 use crate::schema;
 use crate::validation::diagnostics::DiagnosticData;
 use crate::validation::diagnostics::VariableUsagePosition;
+use crate::validation::variable::validate_variable_uses_defined;
 use crate::validation::DiagnosticList;
 use crate::Name;
 use crate::Node;
@@ -77,27 +78,6 @@ pub(crate) fn validate_unique_input_object_fields(
             }
         }
         _ => {}
-    }
-}
-
-fn validate_variables_defined(
-    diagnostics: &mut DiagnosticList,
-    value: &Node<ast::Value>,
-    var_defs: &[Node<ast::VariableDefinition>],
-) {
-    let mut stack = vec![value];
-    while let Some(value) = stack.pop() {
-        match &**value {
-            ast::Value::Variable(name) if !var_defs.iter().any(|def| def.name == *name) => {
-                diagnostics.push(
-                    value.location(),
-                    DiagnosticData::UndefinedVariable { name: name.clone() },
-                );
-            }
-            ast::Value::List(items) => stack.extend(items.iter().rev()),
-            ast::Value::Object(fields) => stack.extend(fields.iter().rev().map(|(_, v)| v)),
-            _ => {}
-        }
     }
 }
 
@@ -205,19 +185,13 @@ pub(crate) fn value_of_correct_type(
             }
         }
         ast::Value::Variable(var_name) => {
+            validate_variable_uses_defined(diagnostics, arg_value, var_defs);
             if let Some(var_def) = var_defs.iter().find(|v| v.name == *var_name) {
                 super::variable::validate_variable_usage(
                     diagnostics,
                     arg_value.location(),
                     var_def,
                     &position,
-                );
-            } else {
-                diagnostics.push(
-                    arg_value.location(),
-                    DiagnosticData::UndefinedVariable {
-                        name: var_name.clone(),
-                    },
                 );
             }
         }
@@ -276,7 +250,7 @@ pub(crate) fn value_of_correct_type(
         }
         ast::Value::Object(obj) => match &type_definition {
             schema::ExtendedType::Scalar(scalar) if !scalar.is_built_in() => {
-                validate_variables_defined(diagnostics, arg_value, var_defs)
+                validate_variable_uses_defined(diagnostics, arg_value, var_defs)
             }
             schema::ExtendedType::InputObject(input_obj) => {
                 let undefined_field = obj
