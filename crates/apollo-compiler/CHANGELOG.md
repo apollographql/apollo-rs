@@ -4,6 +4,20 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Count subscription root fields by response name - [tninesling], [pull/1201]**
+
+  A subscription that selects the same root field twice under one response
+  name, such as `newMessage { body }` alongside
+  `... on Subscription { newMessage { sender } }`, was rejected as having
+  multiple root fields. It is now accepted, as the spec counts response names.
+
+[tninesling]: https://github.com/tninesling
+[pull/1201]: https://github.com/apollographql/apollo-rs/pull/1201
+
 # [2.0.0-beta.4](https://crates.io/crates/apollo-compiler/2.0.0-beta.4) - 2026-12-14
 
 ## Features
