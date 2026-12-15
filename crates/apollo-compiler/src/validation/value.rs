@@ -80,6 +80,27 @@ pub(crate) fn validate_unique_input_object_fields(
     }
 }
 
+fn validate_variables_defined(
+    diagnostics: &mut DiagnosticList,
+    value: &Node<ast::Value>,
+    var_defs: &[Node<ast::VariableDefinition>],
+) {
+    let mut stack = vec![value];
+    while let Some(value) = stack.pop() {
+        match &**value {
+            ast::Value::Variable(name) if !var_defs.iter().any(|def| def.name == *name) => {
+                diagnostics.push(
+                    value.location(),
+                    DiagnosticData::UndefinedVariable { name: name.clone() },
+                );
+            }
+            ast::Value::List(items) => stack.extend(items.iter().rev()),
+            ast::Value::Object(fields) => stack.extend(fields.iter().rev().map(|(_, v)| v)),
+            _ => {}
+        }
+    }
+}
+
 pub(crate) fn value_of_correct_type(
     diagnostics: &mut DiagnosticList,
     schema: &crate::Schema,
@@ -254,7 +275,9 @@ pub(crate) fn value_of_correct_type(
             }
         }
         ast::Value::Object(obj) => match &type_definition {
-            schema::ExtendedType::Scalar(scalar) if !scalar.is_built_in() => {}
+            schema::ExtendedType::Scalar(scalar) if !scalar.is_built_in() => {
+                validate_variables_defined(diagnostics, arg_value, var_defs)
+            }
             schema::ExtendedType::InputObject(input_obj) => {
                 let undefined_field = obj
                     .iter()
