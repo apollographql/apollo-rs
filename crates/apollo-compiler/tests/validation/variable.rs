@@ -648,3 +648,36 @@ fn null_default_value_does_not_satisfy_non_null_position() {
     "#]];
     expected.assert_eq(&errors.to_string());
 }
+
+#[test]
+fn undefined_variables_in_custom_scalar_objects_are_reported() {
+    let schema = apollo_compiler::Schema::parse_and_validate(
+        "type Query { s(a: JSON): Int } scalar JSON",
+        "schema.graphql",
+    )
+    .unwrap();
+    let errors = apollo_compiler::ExecutableDocument::parse_and_validate(
+        &schema,
+        "query ($d: Int) { s(a: { x: $u, y: [{ z: $w }], d: $d }) }",
+        "query.graphql",
+    )
+    .expect_err("undefined variables nested in a custom scalar value")
+    .errors;
+    let expected = expect_test::expect![[r#"
+        Error: variable `$u` is not defined
+           ╭─[ query.graphql:1:29 ]
+           │
+         1 │ query ($d: Int) { s(a: { x: $u, y: [{ z: $w }], d: $d }) }
+           │                             ─┬  
+           │                              ╰── not found in this scope
+        ───╯
+        Error: variable `$w` is not defined
+           ╭─[ query.graphql:1:42 ]
+           │
+         1 │ query ($d: Int) { s(a: { x: $u, y: [{ z: $w }], d: $d }) }
+           │                                          ─┬  
+           │                                           ╰── not found in this scope
+        ───╯
+    "#]];
+    expected.assert_eq(&errors.to_string());
+}

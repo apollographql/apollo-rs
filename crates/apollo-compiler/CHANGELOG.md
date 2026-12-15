@@ -20,9 +20,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `... on Subscription { newMessage { sender } }`, was rejected as having
   multiple root fields. It is now accepted, as the spec counts response names.
 
+- **Report undefined variables in custom scalar objects - [tninesling], [pull/1202]**
+
+  Variables inside an object literal passed to a custom scalar, like
+  `{ s(a: { x: $u }) }`, were never checked. Undefined variables there are
+  now reported. Documents that were previously valid may now fail validation.
+
 [tninesling]: https://github.com/tninesling
 [pull/1200]: https://github.com/apollographql/apollo-rs/pull/1200
 [pull/1201]: https://github.com/apollographql/apollo-rs/pull/1201
+[pull/1202]: https://github.com/apollographql/apollo-rs/pull/1202
 
 # [2.0.0-beta.4](https://crates.io/crates/apollo-compiler/2.0.0-beta.4) - 2026-12-14
 
