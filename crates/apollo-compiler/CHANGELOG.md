@@ -13,8 +13,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `SchemaBuilder::validate_default_values(false)` now also turns off the
   `InputObjectDefaultValueHasCycle()` check added in 2.0.0-beta.4.
 
+- **Count subscription root fields by response name - [tninesling], [pull/1201]**
+
+  A subscription that selects the same root field twice under one response
+  name, such as `newMessage { body }` alongside
+  `... on Subscription { newMessage { sender } }`, was rejected as having
+  multiple root fields. It is now accepted, as the spec counts response names.
+
 [tninesling]: https://github.com/tninesling
 [pull/1200]: https://github.com/apollographql/apollo-rs/pull/1200
+[pull/1201]: https://github.com/apollographql/apollo-rs/pull/1201
 
 # [2.0.0-beta.4](https://crates.io/crates/apollo-compiler/2.0.0-beta.4) - 2026-12-14
 
