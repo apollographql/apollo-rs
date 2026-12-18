@@ -247,6 +247,11 @@ pub(crate) enum DiagnosticData {
         /// Category of the type
         describe_type: &'static str,
     },
+    #[error("`@specifiedBy` must not be used on built-in scalar `{name}`")]
+    SpecifiedByOnBuiltInScalar {
+        /// Name of the built-in scalar
+        name: Name,
+    },
     #[error("{name} directive is not supported for {location} location")]
     UnsupportedLocation {
         /// Name of the directive
@@ -809,6 +814,10 @@ impl DiagnosticData {
                     main_location,
                     "`query` root operation type must be defined here",
                 );
+            }
+            DiagnosticData::SpecifiedByOnBuiltInScalar { name } => {
+                report.with_label_opt(main_location, format_args!("`{name}` is a built-in scalar"));
+                report.with_help("`@specifiedBy` can only be used on custom scalars.");
             }
             DiagnosticData::UnsupportedLocation {
                 name: _,

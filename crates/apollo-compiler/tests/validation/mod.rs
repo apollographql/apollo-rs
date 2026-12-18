@@ -387,3 +387,26 @@ fn missing_fragment_in_standalone_validation() {
         "{errors}"
     );
 }
+
+#[test]
+fn specified_by_on_built_in_scalar() {
+    let input = r#"
+type Query { a: Int }
+extend scalar Int @specifiedBy(url: "https://example.com/int")
+scalar UUID @specifiedBy(url: "https://tools.ietf.org/html/rfc4122")
+"#;
+    let err = Schema::parse_and_validate(input, "schema.graphql")
+        .expect_err("should reject @specifiedBy on Int");
+    let expected = expect_test::expect![[r#"
+        Error: `@specifiedBy` must not be used on built-in scalar `Int`
+           ╭─[ schema.graphql:3:19 ]
+           │
+         3 │ extend scalar Int @specifiedBy(url: "https://example.com/int")
+           │                   ──────────────────────┬─────────────────────  
+           │                                         ╰─────────────────────── `Int` is a built-in scalar
+           │ 
+           │ Help: `@specifiedBy` can only be used on custom scalars.
+        ───╯
+    "#]];
+    expected.assert_eq(&err.to_string());
+}

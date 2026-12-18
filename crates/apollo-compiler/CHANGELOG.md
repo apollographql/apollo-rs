@@ -4,6 +4,19 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Reject `@specifiedBy` on built-in scalars - [DaleSeo], [issue/1212]**
+
+  The spec says `@specifiedBy` must not appear on built-in scalar types.
+  Schemas like `extend scalar Int @specifiedBy(url: "...")` used to validate.
+  They now fail with a new validation error.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1212]: https://github.com/apollographql/apollo-rs/issues/1212
+
 # [2.0.0-beta.5](https://crates.io/crates/apollo-compiler/2.0.0-beta.5) - 2026-12-15
 
 ## Fixes
