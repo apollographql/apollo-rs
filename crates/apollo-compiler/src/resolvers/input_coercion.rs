@@ -124,6 +124,15 @@ fn coerce_variable_value(
                 {
                     return Ok(value.clone());
                 }
+                // JSON numbers with an empty fractional part, such as `1.0`,
+                // are integer input values.
+                // https://spec.graphql.org/October2021/#sec-Scalars
+                if let Some(float) = value.as_f64().filter(|float| {
+                    float.fract() == 0.0
+                        && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(float)
+                }) {
+                    return Ok((float as i32).into());
+                }
             }
             "Float" => {
                 // https://spec.graphql.org/October2021/#sec-Float.Input-Coercion
@@ -151,6 +160,16 @@ fn coerce_variable_value(
                 // https://spec.graphql.org/October2021/#sec-ID.Input-Coercion
                 if value.is_string() || value.is_i64() || value.is_u64() {
                     return Ok(value.clone());
+                }
+                // Integral JSON numbers such as `1.0` are integer input values, as for `Int`.
+                if let Some(float) = value.as_f64().filter(|float| {
+                    // The exclusive upper bound rounds to 2^64 as an f64.
+                    float.fract() == 0.0 && (i64::MIN as f64..u64::MAX as f64).contains(float)
+                }) {
+                    if float >= 0.0 {
+                        return Ok((float as u64).into());
+                    }
+                    return Ok((float as i64).into());
                 }
             }
             _ => {
@@ -535,6 +554,43 @@ mod tests {
         (schema, doc)
     }
 
+    fn coerce_int_variable(value: serde_json_bytes::Value) -> Option<serde_json_bytes::Value> {
+        let schema =
+            Schema::parse_and_validate("type Query { foo(bar: Int): Int }", "sdl").unwrap();
+        let doc = ExecutableDocument::parse_and_validate(
+            &schema,
+            "query ($bar: Int) { foo(bar: $bar) }",
+            "op.graphql",
+        )
+        .unwrap();
+        let variables = serde_json_bytes::json!({ "bar": value });
+        coerce_variable_values(
+            &schema,
+            doc.operations.anonymous.as_ref().unwrap(),
+            variables.as_object().unwrap(),
+        )
+        .ok()
+        .map(|values| values.get("bar").expect("missing coerced variable").clone())
+    }
+
+    #[test]
+    fn coerces_float_without_fraction_to_int() {
+        let value = coerce_int_variable(serde_json_bytes::json!(1.0)).unwrap();
+        assert!(value.is_i64());
+        assert_eq!(value, serde_json_bytes::json!(1));
+        let value = coerce_int_variable(serde_json_bytes::json!(-2147483648.0)).unwrap();
+        assert_eq!(value, serde_json_bytes::json!(i32::MIN));
+    }
+
+    #[test]
+    fn fails_to_coerce_fractional_or_out_of_range_float_to_int() {
+        assert_eq!(coerce_int_variable(serde_json_bytes::json!(1.5)), None);
+        assert_eq!(
+            coerce_int_variable(serde_json_bytes::json!(2147483648.0)),
+            None
+        );
+    }
+
     #[test]
     fn coerces_float_to_float() {
         let float_beyond_integer_max = (MAX_SAFE_INT as f64) + 0.5;
@@ -649,6 +705,22 @@ mod tests {
             let coerced = coerce_id_variable(value.clone()).unwrap();
             assert_eq!(coerced.get("id"), Some(&value));
         }
+    }
+
+    #[test]
+    fn coerces_float_without_fraction_to_id() {
+        let coerced = coerce_id_variable(serde_json_bytes::json!(1.0)).unwrap();
+        assert!(coerced["id"].is_i64());
+        assert_eq!(coerced["id"], serde_json_bytes::json!(1));
+        let coerced = coerce_id_variable(serde_json_bytes::json!(-9223372036854775808.0)).unwrap();
+        assert_eq!(coerced["id"], serde_json_bytes::json!(i64::MIN));
+        let coerced = coerce_id_variable(serde_json_bytes::json!(9223372036854775808.0)).unwrap();
+        assert_eq!(coerced["id"], serde_json_bytes::json!(1_u64 << 63));
+    }
+
+    #[test]
+    fn rejects_integral_float_above_u64_max_for_id() {
+        coerce_id_variable(serde_json_bytes::json!(18446744073709551616.0)).unwrap_err();
     }
 
     #[test]
