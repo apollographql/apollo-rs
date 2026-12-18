@@ -17,6 +17,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 ## Documentation-->
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Reject `@specifiedBy` on built-in scalars - [DaleSeo], [issue/1212]**
+
+  The spec says `@specifiedBy` must not appear on built-in scalar types.
+  Schemas like `extend scalar Int @specifiedBy(url: "...")` used to validate.
+  They now fail with a new validation error.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1212]: https://github.com/apollographql/apollo-rs/issues/1212
+
 # [1.34.0](https://crates.io/crates/apollo-compiler/1.34.0) - 2026-12-14
 
 > Validation is stricter in this release. Each fix below enforces a rule
