@@ -211,8 +211,12 @@ fn coerce_variable_value(
                 }
                 // Integral JSON numbers such as `1.0` are integer input values, as for `Int`.
                 if let Some(float) = value.as_f64().filter(|float| {
-                    float.fract() == 0.0 && (i64::MIN as f64..i64::MAX as f64).contains(float)
+                    // The exclusive upper bound rounds to 2^64 as an f64.
+                    float.fract() == 0.0 && (i64::MIN as f64..u64::MAX as f64).contains(float)
                 }) {
+                    if float >= 0.0 {
+                        return Ok((float as u64).into());
+                    }
                     return Ok((float as i64).into());
                 }
             }
@@ -800,7 +804,7 @@ mod tests {
             variables.as_object().unwrap(),
         )
         .ok()
-        .and_then(|values| values.get("bar").cloned())
+        .map(|values| values.get("bar").expect("missing coerced variable").clone())
     }
 
     #[test]
@@ -1039,6 +1043,13 @@ mod tests {
         assert_eq!(coerced["id"], serde_json_bytes::json!(1));
         let coerced = coerce_id_variable(serde_json_bytes::json!(-9223372036854775808.0)).unwrap();
         assert_eq!(coerced["id"], serde_json_bytes::json!(i64::MIN));
+        let coerced = coerce_id_variable(serde_json_bytes::json!(9223372036854775808.0)).unwrap();
+        assert_eq!(coerced["id"], serde_json_bytes::json!(1_u64 << 63));
+    }
+
+    #[test]
+    fn rejects_integral_float_above_u64_max_for_id() {
+        coerce_id_variable(serde_json_bytes::json!(18446744073709551616.0)).unwrap_err();
     }
 
     #[test]
