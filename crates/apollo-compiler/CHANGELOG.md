@@ -17,6 +17,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 ## Documentation-->
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Accept JSON numbers like `1.0` for `Int` and `ID` variables - [DaleSeo], [issue/1211]**
+
+  JSON doesn't tell integers and floats apart, so the spec treats a number
+  with an empty fractional part as an integer input value. Variables like
+  `{"x": 1.0}` for an `Int` or `ID` used to fail coercion. They now coerce to
+  the integer `1`. Fractional and out-of-range numbers are still rejected.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1211]: https://github.com/apollographql/apollo-rs/issues/1211
+
 # [1.34.0](https://crates.io/crates/apollo-compiler/1.34.0) - 2026-12-14
 
 > Validation is stricter in this release. Each fix below enforces a rule
