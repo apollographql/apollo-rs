@@ -278,7 +278,10 @@ fn long_directive_chains_do_not_overflow_stack() {
     // Validating it would take a lot of recursion and a lot of time
     let schema = build_directive_chain(500);
 
-    let partial = apollo_compiler::Schema::parse_and_validate(schema, "directives.graphql")
+    let partial = Schema::builder()
+        .diagnostic_limit(usize::MAX)
+        .parse(schema, "directives.graphql")
+        .build_and_validate()
         .expect_err("must have recursion errors");
 
     assert_eq!(partial.errors.len(), 469);

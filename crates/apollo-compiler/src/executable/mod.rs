@@ -399,6 +399,7 @@ impl ExecutableDocument {
     ///
     /// The builder allows you to parse and combine executable definitions (operations and fragments)
     /// from multiple source files into a single [`ExecutableDocument`].
+    /// Use [`DiagnosticList::with_limit`] to configure the diagnostic limit.
     ///
     /// # Example
     ///

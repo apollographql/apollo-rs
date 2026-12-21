@@ -1,4 +1,5 @@
 mod default_value_cycle;
+mod diagnostic_limit;
 mod field_merging;
 mod fragment;
 mod ignore_builtin_redefinition;

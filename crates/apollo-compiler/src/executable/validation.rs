@@ -15,6 +15,9 @@ pub(crate) fn validate_executable_document(
     document: &ExecutableDocument,
 ) {
     validate_with_or_without_schema(errors, Some(schema), document);
+    if errors.is_full() {
+        return;
+    }
     validate_with_schema(errors, schema, document);
 }
 
@@ -33,6 +36,9 @@ fn validate_with_schema(
     let alloc = typed_arena::Arena::new();
     let mut fields_in_set_can_merge = FieldsInSetCanMerge::new(&alloc, schema, document);
     for operation in document.operations.iter() {
+        if errors.is_full() {
+            return;
+        }
         crate::validation::operation::validate_subscription(document, operation, errors);
         fields_in_set_can_merge.validate_operation(operation, errors);
     }
@@ -45,6 +51,9 @@ pub(crate) fn validate_with_or_without_schema(
 ) {
     let context = ExecutableValidationContext::new(schema);
     validate_operation_definitions(errors, document, &context);
+    if errors.is_full() {
+        return;
+    }
     validate_fragments_used(errors, document);
     validate_defer(document, errors);
 }

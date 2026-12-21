@@ -216,14 +216,28 @@ fn validate_fragments_in_operation(
     fragment: &Node<executable::Fragment>,
     context: &mut OperationValidationContext<'_>,
 ) {
+    let schema = context.schema();
     let mut stack = vec![fragment];
     while let Some(fragment) = stack.pop() {
+        if diagnostics.is_full() {
+            return;
+        }
         if !context.visited_fragments.insert(fragment.name.clone()) {
             continue;
         }
         validate_fragment_definition_once(diagnostics, document, fragment, context);
-        let validated = &context.validated_fragments[&fragment.name];
-        if let Some(schema) = context.schema() {
+        let validated = context
+            .validated_fragments
+            .get_mut(&fragment.name)
+            .expect("fragment was just validated");
+        // Operations with no variables produce identical errors for this fragment and its spreads.
+        if context.variables.is_empty() {
+            if validated.checked_without_variables {
+                continue;
+            }
+            validated.checked_without_variables = true;
+        }
+        if let Some(schema) = schema {
             for (definition, argument) in &validated.variable_arguments {
                 super::value::validate_argument_value(
                     diagnostics,

@@ -20,6 +20,7 @@ use crate::validation::Details;
 use crate::validation::DiagnosticList;
 use crate::validation::Valid;
 use crate::validation::WithErrors;
+use crate::validation::DEFAULT_DIAGNOSTIC_LIMIT;
 use crate::ExecutableDocument;
 use crate::Schema;
 use rowan::TextRange;
@@ -39,6 +40,7 @@ use std::sync::OnceLock;
 pub struct Parser {
     recursion_limit: Option<usize>,
     token_limit: Option<usize>,
+    diagnostic_limit: Option<usize>,
     recursion_reached: usize,
     tokens_reached: usize,
 }
@@ -120,6 +122,22 @@ impl Parser {
         self
     }
 
+    /// Limit diagnostics from parsing and building, including validation in
+    /// [`parse_mixed_validate`][Self::parse_mixed_validate]. Defaults to [`DEFAULT_DIAGNOSTIC_LIMIT`].
+    /// When parsing into an existing builder, its diagnostic limit applies instead.
+    /// Separate calls to validate a parsed document use the default limit.
+    pub fn diagnostic_limit(mut self, limit: usize) -> Self {
+        self.diagnostic_limit = Some(limit);
+        self
+    }
+
+    fn new_diagnostics(&self) -> DiagnosticList {
+        DiagnosticList::with_limit(
+            Default::default(),
+            self.diagnostic_limit.unwrap_or(DEFAULT_DIAGNOSTIC_LIMIT),
+        )
+    }
+
     /// Parse the given source text into an AST document.
     ///
     /// `path` is the filesystem path (or arbitrary string) used in diagnostics
@@ -129,7 +147,7 @@ impl Parser {
         source_text: impl Into<String>,
         path: impl AsRef<Path>,
     ) -> Result<Document, WithErrors<Document>> {
-        let mut errors = DiagnosticList::new(Default::default());
+        let mut errors = self.new_diagnostics();
         let ast = self.parse_ast_inner(source_text, path, FileId::new(), &mut errors);
         errors.into_result_with(ast)
     }
@@ -167,6 +185,7 @@ impl Parser {
         if let Some(value) = self.token_limit {
             parser = parser.token_limit(value)
         }
+        parser = parser.error_limit(errors.remaining());
         let tree = parse(parser);
         self.recursion_reached = tree.recursion_limit().high;
         self.tokens_reached = tree.token_limit().high;
@@ -217,7 +236,8 @@ impl Parser {
         source_text: impl Into<String>,
         path: impl AsRef<Path>,
     ) -> Result<Schema, WithErrors<Schema>> {
-        let mut builder = Schema::builder();
+        let mut builder = Schema::builder()
+            .diagnostic_limit(self.diagnostic_limit.unwrap_or(DEFAULT_DIAGNOSTIC_LIMIT));
         self.parse_into_schema_builder(source_text, path, &mut builder);
         builder.build()
     }
@@ -281,7 +301,7 @@ impl Parser {
         source_text: impl Into<String>,
         path: impl AsRef<Path>,
     ) -> (ExecutableDocument, DiagnosticList) {
-        let mut errors = DiagnosticList::new(Default::default());
+        let mut errors = self.new_diagnostics();
         let ast = self.parse_ast_inner(source_text, path, FileId::new(), &mut errors);
         let document = ast.to_executable_inner(schema, &mut errors);
         (document, errors)
@@ -299,7 +319,8 @@ impl Parser {
         source_text: impl Into<String>,
         path: impl AsRef<Path>,
     ) -> Result<(Valid<Schema>, Valid<ExecutableDocument>), DiagnosticList> {
-        let mut builder = SchemaBuilder::new();
+        let mut builder = Schema::builder()
+            .diagnostic_limit(self.diagnostic_limit.unwrap_or(DEFAULT_DIAGNOSTIC_LIMIT));
         let ast = self.parse_ast_inner(source_text, path, FileId::new(), &mut builder.errors);
         let executable_definitions_are_errors = false;
         let type_system_definitions_are_errors = false;
@@ -348,7 +369,7 @@ impl Parser {
         path: impl AsRef<Path>,
     ) -> (executable::FieldSet, DiagnosticList) {
         let file_id = FileId::new();
-        let mut errors = DiagnosticList::new(Default::default());
+        let mut errors = self.new_diagnostics();
         let tree = self.parse_common(
             source_text.into(),
             path.as_ref().to_owned(),
@@ -386,7 +407,7 @@ impl Parser {
         source_text: impl Into<String>,
         path: impl AsRef<Path>,
     ) -> Result<ast::Type, DiagnosticList> {
-        let mut errors = DiagnosticList::new(Default::default());
+        let mut errors = self.new_diagnostics();
         let file_id = FileId::new();
         let tree = self.parse_common(
             source_text.into(),

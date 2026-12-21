@@ -16,6 +16,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Limit the number of errors reported during parsing - [tninesling]**
+
+  By default, parsing stops after 100 errors, including lexer errors. The
+  parser adds a final limit error and returns a partial syntax tree. Use
+  `Parser::error_limit` to change the limit or pass `usize::MAX` to disable it.
+
 # [0.9.0-beta.5](https://crates.io/crates/apollo-parser/0.9.0-beta.5) - 2026-12-15
 
 > Important: 1 breaking change below, indicated by **BREAKING**

@@ -67,9 +67,7 @@ impl Document {
         let mut builder = Schema::builder();
         let executable_definitions_are_errors = true;
         builder.add_ast_document(self, executable_definitions_are_errors);
-        let (mut schema, mut errors) = builder.build_inner();
-        crate::schema::validation::validate_schema(&mut errors, &mut schema);
-        errors.into_valid_result(schema)
+        builder.build_and_validate()
     }
 
     /// Build an executable document from this AST, with the given schema

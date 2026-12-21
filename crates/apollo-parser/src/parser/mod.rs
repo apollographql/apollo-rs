@@ -97,6 +97,7 @@ pub struct Parser<'input> {
     recursion_limit: LimitTracker,
     /// Accept parsing errors?
     accept_errors: bool,
+    error_limit: usize,
 }
 
 /// A pending token to be added to the CST - either ignored (whitespace/comment/comma) or an error.
@@ -119,6 +120,7 @@ enum PendingToken<'input> {
 ///
 /// Defaulting to around a quarter of that, to keep a comfortable safety margin.
 const DEFAULT_RECURSION_LIMIT: usize = 500;
+const DEFAULT_ERROR_LIMIT: usize = 100;
 const MAX_TOKEN_TEXT_IN_MESSAGE: usize = 256;
 
 fn abbreviated(data: &str) -> Cow<'_, str> {
@@ -151,6 +153,7 @@ impl<'input> Parser<'input> {
             errors: Vec::new(),
             recursion_limit: LimitTracker::new(DEFAULT_RECURSION_LIMIT),
             accept_errors: true,
+            error_limit: DEFAULT_ERROR_LIMIT,
         }
     }
 
@@ -166,6 +169,15 @@ impl<'input> Parser<'input> {
     /// By default, there is no limit.
     pub fn token_limit(mut self, token_limit: usize) -> Self {
         self.lexer = self.lexer.with_limit(token_limit);
+        self
+    }
+
+    /// Configure the limit on the number of errors to report. Once it is reached,
+    /// a limit error is reported and parsing is aborted.
+    ///
+    /// By default, the limit is 100.
+    pub fn error_limit(mut self, error_limit: usize) -> Self {
+        self.error_limit = error_limit;
         self
     }
 
@@ -411,8 +423,18 @@ impl<'input> Parser<'input> {
         // in an early termination which will cause the parser to
         // report "errors" which aren't really errors and thus
         // must be ignored.
-        if self.accept_errors && self.errors.last() != Some(&err) {
+        if !self.accept_errors || self.errors.last() == Some(&err) {
+            return;
+        }
+        let index = err.index();
+        if self.error_limit > 0 {
             self.errors.push(err);
+        }
+        if self.errors.len() >= self.error_limit {
+            self.errors
+                .push(Error::limit("too many errors, aborting parsing", index));
+            self.accept_errors = false;
+            self.lexer.stop();
         }
     }
 
@@ -422,18 +444,19 @@ impl<'input> Parser<'input> {
     /// queues their data to be added as ERROR tokens to the CST later. This ensures
     /// rowan tracks the correct byte positions without "gaps" in the tree.
     fn next_token(&mut self) -> Option<Token<'input>> {
-        for res in &mut self.lexer {
+        while let Some(res) = self.lexer.next() {
             match res {
                 Err(err) => {
-                    if err.is_limit() {
-                        self.accept_errors = false;
-                    }
                     // Queue the error data to be added to the CST later.
                     let data = err.data();
                     if !data.is_empty() {
                         self.pending.push(PendingToken::Error(data.to_owned()));
                     }
-                    self.errors.push(err);
+                    let is_limit = err.is_limit();
+                    self.push_err(err);
+                    if is_limit {
+                        self.accept_errors = false;
+                    }
                 }
                 Ok(token) => {
                     return Some(token);
@@ -666,6 +689,45 @@ mod tests {
         for source in ["query($v: [\"\"]) { a }", "query($v: \"\") { a }"] {
             let cst = Parser::new(source).parse();
             assert_eq!(CstNode::source_string(&cst.document()), source);
+        }
+    }
+
+    #[test]
+    fn error_limit_aborts_parsing() {
+        let exact = Parser::new("} type Query { x: Int }")
+            .error_limit(1)
+            .parse();
+        assert!(exact.errors().last().unwrap().is_limit());
+        assert_eq!(exact.document().definitions().count(), 0);
+
+        let source = "}".repeat(1_000);
+
+        let cst = Parser::new(&source).parse();
+        let errors: Vec<_> = cst.errors().collect();
+        assert_eq!(errors.len(), 101);
+        assert!(errors[100].is_limit());
+        assert_eq!(errors[100].message(), "too many errors, aborting parsing");
+
+        let cst = Parser::new(&source).error_limit(3).parse();
+        let messages: Vec<_> = cst.errors().map(|error| error.message()).collect();
+        assert_eq!(
+            messages,
+            [
+                "expected a StringValue, Name or OperationDefinition",
+                "expected a StringValue, Name or OperationDefinition",
+                "expected a StringValue, Name or OperationDefinition",
+                "too many errors, aborting parsing",
+            ]
+        );
+    }
+
+    #[test]
+    fn lexer_errors_respect_the_error_limit() {
+        let source = "💥".repeat(1_000);
+        for limit in [0, 1, 3] {
+            let tree = Parser::new(&source).error_limit(limit).parse();
+            assert_eq!(tree.errors().len(), limit + 1);
+            assert!(tree.errors().last().unwrap().is_limit());
         }
     }
 
