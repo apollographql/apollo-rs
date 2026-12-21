@@ -75,6 +75,13 @@ impl SchemaBuilder {
         Self::built_in().clone()
     }
 
+    /// Set a shared diagnostic limit across input files and [`Self::build_and_validate`].
+    /// See [`DiagnosticList::with_limit`] for details.
+    pub fn diagnostic_limit(mut self, limit: usize) -> Self {
+        self.errors.set_limit(limit);
+        self
+    }
+
     /// Configure the builder so that “orphan” schema extensions and type extensions
     /// (without a corresponding definition) are “adopted”:
     /// accepted as if extending an empty definition instead of being rejected as errors.
@@ -330,6 +337,14 @@ impl SchemaBuilder {
     pub fn build(self) -> Result<Schema, WithErrors<Schema>> {
         let (schema, errors) = self.build_inner();
         errors.into_result_with(schema)
+    }
+
+    /// Build and validate the schema using the same diagnostic list.
+    #[allow(clippy::result_large_err)]
+    pub fn build_and_validate(self) -> Result<Valid<Schema>, WithErrors<Schema>> {
+        let (mut schema, mut errors) = self.build_inner();
+        super::validation::validate_schema(&mut errors, &mut schema);
+        errors.into_valid_result(schema)
     }
 
     pub(crate) fn build_inner(self) -> (Schema, DiagnosticList) {

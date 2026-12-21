@@ -29,6 +29,9 @@ pub(crate) fn validate_schema(errors: &mut DiagnosticList, schema: &mut Schema) 
         validate_input_object_default_value_cycles(errors, schema);
     }
     for (name, def) in &schema.types {
+        if errors.is_full() {
+            return;
+        }
         validate_type_system_name(errors, name, def.describe());
         match def {
             ExtendedType::Scalar(def) => validate_scalar_definition(errors, schema, def),

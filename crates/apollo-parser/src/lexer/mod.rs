@@ -100,6 +100,10 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    pub(crate) fn stop(&mut self) {
+        self.finished = true;
+    }
+
     pub fn with_limit(mut self, limit: usize) -> Self {
         self.limit_tracker = LimitTracker::new(limit);
         self

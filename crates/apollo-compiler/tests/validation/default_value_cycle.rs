@@ -250,7 +250,10 @@ fn long_default_value_chains_are_checked_without_recursion() {
     Schema::parse_and_validate(chain, "chain.graphql").expect("chain ends without a cycle");
 
     let chain = default_value_chain(5000, "next: T4000 = {}");
-    let errors = Schema::parse_and_validate(chain, "chain.graphql")
+    let errors = Schema::builder()
+        .diagnostic_limit(usize::MAX)
+        .parse(chain, "chain.graphql")
+        .build_and_validate()
         .expect_err("chain ends in a cycle")
         .errors;
     assert_eq!(errors.len(), 5001);

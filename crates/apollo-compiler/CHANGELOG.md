@@ -4,6 +4,18 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Limit the number of diagnostics retained for invalid documents - [tninesling]**
+
+  By default, the compiler keeps up to 100 diagnostics and adds a final
+  `diagnostic limit reached` message when it reaches that count. Validation
+  can stop early. Use `Parser::diagnostic_limit`, `SchemaBuilder::diagnostic_limit`,
+  or `DiagnosticList::with_limit` to change the limit. Pass `usize::MAX` to
+  disable it. Separate validation calls use the default limit.
+
 # [2.0.0-beta.5](https://crates.io/crates/apollo-compiler/2.0.0-beta.5) - 2026-12-15
 
 ## Fixes

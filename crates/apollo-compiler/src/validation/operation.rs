@@ -484,6 +484,9 @@ pub(crate) fn validate_operation_definitions(
 ) {
     let mut validated_fragments = HashMap::default();
     for operation in document.operations.iter() {
+        if diagnostics.is_full() {
+            return;
+        }
         validate_operation(
             diagnostics,
             document,

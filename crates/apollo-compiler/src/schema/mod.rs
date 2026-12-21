@@ -419,9 +419,7 @@ impl Schema {
     ) -> Result<Valid<Self>, WithErrors<Self>> {
         let mut builder = Schema::builder();
         Parser::default().parse_into_schema_builder(source_text, path, &mut builder);
-        let (mut schema, mut errors) = builder.build_inner();
-        validation::validate_schema(&mut errors, &mut schema);
-        errors.into_valid_result(schema)
+        builder.build_and_validate()
     }
 
     /// Returns a new builder for creating a Schema from AST documents,

@@ -133,6 +133,7 @@ pub(crate) struct ExecutableValidationContext<'a> {
 
 #[derive(Debug, Default)]
 pub(crate) struct ValidatedFragment {
+    pub(crate) checked_without_variables: bool,
     pub(crate) variable_arguments: Vec<(Node<ast::InputValueDefinition>, Node<ast::Argument>)>,
     pub(crate) spreads: Vec<Name>,
 }
@@ -297,11 +298,15 @@ pub(crate) struct SuspectedValidationBug {
     pub location: Option<SourceSpan>,
 }
 
+/// How many diagnostics a [`DiagnosticList`] keeps by default.
+pub const DEFAULT_DIAGNOSTIC_LIMIT: usize = 100;
+
 /// A collection of diagnostics returned by some validation method
 #[derive(Clone)]
 pub struct DiagnosticList {
     pub(crate) sources: SourceMap,
     diagnostics_data: Vec<DiagnosticData>,
+    limit: usize,
 }
 
 // TODO(@goto-bus-stop) Can/should this be non-pub?
@@ -327,6 +332,8 @@ pub(crate) enum Details {
     CompilerDiagnostic(diagnostics::DiagnosticData),
     #[error("too much recursion")]
     RecursionLimitError,
+    #[error("diagnostic limit reached")]
+    DiagnosticLimit,
 }
 
 impl DiagnosticData {
@@ -436,6 +443,7 @@ impl DiagnosticData {
                 ExecutableBuildError::ConflictingFieldArgument(_) => "ConflictingFieldArgument",
             }),
             Details::RecursionLimitError => Some("RecursionLimitError"),
+            Details::DiagnosticLimit => Some("DiagnosticLimit"),
             _ => None,
         }
     }
@@ -1134,7 +1142,7 @@ impl ToCliReport for DiagnosticData {
                     report.with_help("Both fields may be present on the schema type, so it's not clear which one should be used to fill the response");
                 }
             },
-            Details::RecursionLimitError => {}
+            Details::RecursionLimitError | Details::DiagnosticLimit => {}
         }
     }
 }
@@ -1159,10 +1167,48 @@ impl Diagnostic<'_, DiagnosticData> {
 impl DiagnosticList {
     /// Creates an empty diagnostic list with the given source map.
     pub fn new(sources: SourceMap) -> Self {
+        Self::with_limit(sources, DEFAULT_DIAGNOSTIC_LIMIT)
+    }
+
+    /// Keep up to `limit` diagnostics, plus a final marker when the limit is reached.
+    /// A zero limit reports only the marker on invalid input. Use `usize::MAX` for no limit.
+    pub fn with_limit(sources: SourceMap, limit: usize) -> Self {
         Self {
             sources,
             diagnostics_data: Vec::new(),
+            limit,
         }
+    }
+
+    pub(crate) fn set_limit(&mut self, limit: usize) {
+        self.limit = limit;
+        if !self.is_empty() && self.diagnostic_count() >= limit {
+            self.diagnostics_data.truncate(limit);
+            self.mark_truncated();
+        }
+    }
+
+    // A marker inherited from a merge stays last and costs no capacity.
+    fn diagnostic_count(&self) -> usize {
+        self.len() - usize::from(self.is_truncated())
+    }
+
+    pub(crate) fn remaining(&self) -> usize {
+        self.limit.saturating_sub(self.diagnostic_count())
+    }
+
+    /// Returns whether this list or a list merged into it reached its limit.
+    pub fn is_truncated(&self) -> bool {
+        matches!(
+            self.diagnostics_data.last().map(|d| &d.details),
+            Some(Details::DiagnosticLimit)
+        )
+    }
+
+    /// Returns whether validation should stop. A zero limit still allows the first error.
+    pub fn is_full(&self) -> bool {
+        // The final marker occupies one extra slot when the limit is reached.
+        self.len() > self.limit
     }
 
     pub fn is_empty(&self) -> bool {
@@ -1182,10 +1228,29 @@ impl DiagnosticList {
     }
 
     pub(crate) fn push(&mut self, location: Option<SourceSpan>, details: impl Into<Details>) {
-        self.diagnostics_data.push(DiagnosticData {
+        self.push_data(DiagnosticData {
             location,
             details: details.into(),
         })
+    }
+
+    fn push_data(&mut self, data: DiagnosticData) {
+        let count = self.diagnostic_count();
+        if count < self.limit {
+            self.diagnostics_data.insert(count, data);
+        }
+        if count + 1 >= self.limit {
+            self.mark_truncated();
+        }
+    }
+
+    fn mark_truncated(&mut self) {
+        if !self.is_truncated() {
+            self.diagnostics_data.push(DiagnosticData {
+                location: None,
+                details: Details::DiagnosticLimit,
+            });
+        }
     }
 
     /// Concatenate an `other` list of diagnostics into `self`, and sort them together.
@@ -1196,12 +1261,19 @@ impl DiagnosticList {
                 sources.entry(k).or_insert_with(|| v.clone());
             }
         }
-        self.diagnostics_data.extend(other.diagnostics_data);
+        for data in other.diagnostics_data {
+            if matches!(data.details, Details::DiagnosticLimit) {
+                self.mark_truncated();
+            } else {
+                self.push_data(data);
+            }
+        }
         self.sort()
     }
 
     fn sort(&mut self) {
-        self.diagnostics_data
+        let count = self.diagnostic_count();
+        self.diagnostics_data[..count]
             .sort_by_key(|err| err.location.map(|loc| (loc.file_id(), loc.offset())));
     }
 
