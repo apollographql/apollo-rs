@@ -1,0 +1,13 @@
+- DOCUMENT@0..17
+    - SCHEMA_EXTENSION@0..16
+        - extend_KW@0..6 "extend"
+        - WHITESPACE@6..7 " "
+        - schema_KW@7..13 "schema"
+        - WHITESPACE@13..14 " "
+        - DIRECTIVES@14..16
+            - DIRECTIVE@14..16
+                - AT@14..15 "@"
+                - NAME@15..16
+                    - IDENT@15..16 "d"
+    - WHITESPACE@16..17 "\n"
+recursion limit: 500, high: 0

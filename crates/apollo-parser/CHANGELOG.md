@@ -16,6 +16,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Reject empty braces in schema extensions - [DaleSeo], [issue/1218]**
+
+  The parser now rejects `extend schema @d {}`. A schema extension with
+  braces must include at least one root operation type. `extend schema @d`
+  remains valid.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1218]: https://github.com/apollographql/apollo-rs/issues/1218
+
 # [0.9.0-beta.5](https://crates.io/crates/apollo-parser/0.9.0-beta.5) - 2026-12-15
 
 > Important: 1 breaking change below, indicated by **BREAKING**
