@@ -1,0 +1,6 @@
+- DOCUMENT@0..7
+    - SCHEMA_DEFINITION@0..6
+        - schema_KW@0..6 "schema"
+    - WHITESPACE@6..7 "\n"
+- ERROR@7:7 "expected '{' in schema definition" EOF
+recursion limit: 500, high: 0

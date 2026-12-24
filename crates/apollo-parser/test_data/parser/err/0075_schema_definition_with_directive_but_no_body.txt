@@ -1,0 +1,18 @@
+- DOCUMENT@0..19
+    - SCHEMA_DEFINITION@0..9
+        - schema_KW@0..6 "schema"
+        - WHITESPACE@6..7 " "
+        - DIRECTIVES@7..9
+            - DIRECTIVE@7..9
+                - AT@7..8 "@"
+                - NAME@8..9
+                    - IDENT@8..9 "d"
+    - WHITESPACE@9..10 "\n"
+    - SCALAR_TYPE_DEFINITION@10..18
+        - scalar_KW@10..16 "scalar"
+        - WHITESPACE@16..17 " "
+        - NAME@17..18
+            - IDENT@17..18 "S"
+    - WHITESPACE@18..19 "\n"
+- ERROR@10:16 "expected '{' in schema definition" scalar
+recursion limit: 500, high: 0
