@@ -1,0 +1,50 @@
+- DOCUMENT@0..75
+    - SCHEMA_DEFINITION@0..17
+        - schema_KW@0..6 "schema"
+        - WHITESPACE@6..7 " "
+        - L_CURLY@7..8 "{"
+        - WHITESPACE@8..9 " "
+        - ROOT_OPERATION_TYPE_DEFINITION@9..15
+            - OPERATION_TYPE@9..14
+                - query_KW@9..14 "query"
+            - COLON@14..15 ":"
+        - WHITESPACE@15..16 " "
+        - R_CURLY@16..17 "}"
+    - WHITESPACE@17..18 "\n"
+    - SCHEMA_EXTENSION@18..45
+        - extend_KW@18..24 "extend"
+        - WHITESPACE@24..25 " "
+        - schema_KW@25..31 "schema"
+        - WHITESPACE@31..32 " "
+        - L_CURLY@32..33 "{"
+        - WHITESPACE@33..34 " "
+        - ROOT_OPERATION_TYPE_DEFINITION@34..43
+            - OPERATION_TYPE@34..42
+                - mutation_KW@34..42 "mutation"
+            - COLON@42..43 ":"
+        - WHITESPACE@43..44 " "
+        - R_CURLY@44..45 "}"
+    - WHITESPACE@45..46 "\n"
+    - OBJECT_TYPE_DEFINITION@46..74
+        - type_KW@46..50 "type"
+        - WHITESPACE@50..51 " "
+        - NAME@51..56
+            - IDENT@51..56 "Query"
+        - WHITESPACE@56..57 " "
+        - FIELDS_DEFINITION@57..74
+            - L_CURLY@57..58 "{"
+            - WHITESPACE@58..59 " "
+            - FIELD_DEFINITION@59..72
+                - NAME@59..64
+                    - IDENT@59..64 "field"
+                - COLON@64..65 ":"
+                - WHITESPACE@65..66 " "
+                - NAMED_TYPE@66..72
+                    - NAME@66..72
+                        - IDENT@66..72 "String"
+            - WHITESPACE@72..73 " "
+            - R_CURLY@73..74 "}"
+    - WHITESPACE@74..75 "\n"
+- ERROR@16:17 "expected a root operation type name" }
+- ERROR@44:45 "expected a root operation type name" }
+recursion limit: 500, high: 0

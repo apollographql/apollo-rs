@@ -21,7 +21,7 @@ fn root_operation_type_definition(p: &mut Parser) {
     operation::operation_type(p);
     if let Some(T![:]) = p.peek() {
         p.bump(S![:]);
-        ty::named_type(p);
+        ty::named_type(p, "expected a root operation type name");
     } else {
         p.err("expected a Name Type");
     }
