@@ -402,10 +402,8 @@ impl SchemaBuilder {
                         add_implicit_root_types(schema_def, &schema.types);
                     if has_implicit_root_operation {
                         // https://github.com/apollographql/apollo-rs/issues/682
-                        // If we have no explict `schema` definition but do have object type(s)
-                        // with a default type name for root operations,
-                        // an implicit schema definition is generated with those root operations.
-                        // That implict definition can be extended:
+                        // Types with default root names imply a schema definition
+                        // that can be extended. Validation checks that they are objects.
                         for ext in &orphan_extensions {
                             schema_def.extend_ast(&mut errors, ext)
                         }
@@ -432,7 +430,7 @@ fn add_implicit_root_types(
         (OperationType::Subscription, &mut schema_def.subscription),
     ] {
         let name = operation_type.default_type_name();
-        if types.get(&name).is_some_and(|def| def.is_object()) {
+        if types.contains_key(&name) {
             *root_operation = Some(name.into());
             has_implicit_root_operation = true
         }

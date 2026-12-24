@@ -4,6 +4,19 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Require implicit root types to be objects - [DaleSeo], [issue/1210]**
+
+  When a schema omits the `schema` definition, any type named `Query`,
+  `Mutation`, or `Subscription` must be an object. To use one of these
+  names for another type, define the root operations explicitly.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1210]: https://github.com/apollographql/apollo-rs/issues/1210
+
 # [2.0.0-beta.5](https://crates.io/crates/apollo-compiler/2.0.0-beta.5) - 2026-12-15
 
 ## Fixes

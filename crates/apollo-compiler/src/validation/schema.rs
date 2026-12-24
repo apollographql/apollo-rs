@@ -39,7 +39,7 @@ pub(crate) fn validate_root_operation_definitions(
         if let Some(type_def) = type_def {
             if !matches!(type_def, schema::ExtendedType::Object(_)) {
                 diagnostics.push(
-                    name.location(),
+                    name.location().or_else(|| type_def.name().location()),
                     DiagnosticData::RootOperationObjectType {
                         name: name.as_ref().clone(),
                         describe_type: type_def.describe(),
