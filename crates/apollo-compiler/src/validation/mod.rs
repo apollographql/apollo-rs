@@ -362,6 +362,7 @@ impl DiagnosticData {
                     RootOperationObjectType { .. } => "RootOperationObjectType",
                     DuplicateRootOperationType { .. } => "DuplicateRootOperationType",
                     UnionMemberObjectType { .. } => "UnionMemberObjectType",
+                    SpecifiedByOnBuiltInScalar { .. } => "SpecifiedByOnBuiltInScalar",
                     UnsupportedLocation { .. } => "UnsupportedLocation",
                     UnsupportedValueType { .. } => "UnsupportedValueType",
                     IntCoercionError { .. } => "IntCoercionError",
@@ -520,6 +521,7 @@ impl DiagnosticData {
                     RootOperationObjectType { .. } => None,
                     DuplicateRootOperationType { .. } => None,
                     UnionMemberObjectType { .. } => None,
+                    SpecifiedByOnBuiltInScalar { .. } => None,
                     UnsupportedLocation { name, location, .. } => Some(format!(
                         r#"Directive "@{name}" may not be used on {location}."#
                     )),
