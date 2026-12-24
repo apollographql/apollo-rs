@@ -1,0 +1,30 @@
+- DOCUMENT@0..19
+    - OPERATION_DEFINITION@0..18
+        - SELECTION_SET@0..18
+            - L_CURLY@0..1 "{"
+            - WHITESPACE@1..4 "\n  "
+            - FIELD@4..16
+                - NAME@4..5
+                    - IDENT@4..5 "a"
+                - ARGUMENTS@5..16
+                    - L_PAREN@5..6 "("
+                    - ARGUMENT@6..15
+                        - NAME@6..7
+                            - IDENT@6..7 "x"
+                        - COLON@7..8 ":"
+                        - WHITESPACE@8..9 " "
+                        - OBJECT_VALUE@9..15
+                            - L_CURLY@9..10 "{"
+                            - OBJECT_FIELD@10..14
+                                - NAME@10..11
+                                    - IDENT@10..11 "k"
+                                - COLON@11..12 ":"
+                                - WHITESPACE@12..13 " "
+                                - INT_VALUE@13..14
+                                    - INT@13..14 "1"
+                            - R_CURLY@14..15 "}"
+                    - R_PAREN@15..16 ")"
+            - WHITESPACE@16..17 "\n"
+            - R_CURLY@17..18 "}"
+    - WHITESPACE@18..19 "\n"
+recursion limit: 500, high: 2

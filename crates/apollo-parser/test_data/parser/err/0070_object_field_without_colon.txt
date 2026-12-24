@@ -1,0 +1,50 @@
+- DOCUMENT@0..33
+    - OPERATION_DEFINITION@0..32
+        - SELECTION_SET@0..32
+            - L_CURLY@0..1 "{"
+            - WHITESPACE@1..4 "\n  "
+            - FIELD@4..30
+                - NAME@4..5
+                    - IDENT@4..5 "a"
+                - ARGUMENTS@5..30
+                    - L_PAREN@5..6 "("
+                    - ARGUMENT@6..12
+                        - NAME@6..7
+                            - IDENT@6..7 "x"
+                        - COLON@7..8 ":"
+                        - WHITESPACE@8..9 " "
+                        - OBJECT_VALUE@9..12
+                            - L_CURLY@9..10 "{"
+                            - OBJECT_FIELD@10..11
+                                - NAME@10..11
+                                    - IDENT@10..11 "k"
+                            - R_CURLY@11..12 "}"
+                    - COMMA@12..13 ","
+                    - WHITESPACE@13..14 " "
+                    - ARGUMENT@14..29
+                        - NAME@14..15
+                            - IDENT@14..15 "y"
+                        - COLON@15..16 ":"
+                        - WHITESPACE@16..17 " "
+                        - OBJECT_VALUE@17..29
+                            - L_CURLY@17..18 "{"
+                            - OBJECT_FIELD@18..19
+                                - NAME@18..19
+                                    - IDENT@18..19 "k"
+                            - COMMA@19..20 ","
+                            - WHITESPACE@20..21 " "
+                            - OBJECT_FIELD@21..28
+                                - NAME@21..25
+                                    - IDENT@21..25 "next"
+                                - COLON@25..26 ":"
+                                - WHITESPACE@26..27 " "
+                                - INT_VALUE@27..28
+                                    - INT@27..28 "1"
+                            - R_CURLY@28..29 "}"
+                    - R_PAREN@29..30 ")"
+            - WHITESPACE@30..31 "\n"
+            - R_CURLY@31..32 "}"
+    - WHITESPACE@32..33 "\n"
+- ERROR@11:12 "expected ':' after object field name" }
+- ERROR@21:25 "expected ':' after object field name" next
+recursion limit: 500, high: 2
