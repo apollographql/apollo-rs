@@ -248,6 +248,14 @@ impl<'a> Cursor<'a> {
                         }
                     _ => self.skip_block_string_body(),
                 },
+                State::StringLiteralStart | State::StringLiteral if is_line_terminator(c) => {
+                    self.add_err(Error::with_loc(
+                        "unexpected line terminator",
+                        "".to_string(),
+                        0,
+                    ));
+                    state = State::StringLiteral;
+                }
                 State::StringLiteralStart => match c {
                     '"' => {
                         if self.eatc('"') {
@@ -434,13 +442,6 @@ impl<'a> Cursor<'a> {
                     '"' => {
                         token.data = self.current_str();
                         return self.done(token);
-                    }
-                    curr if is_line_terminator(curr) => {
-                        self.add_err(Error::with_loc(
-                            "unexpected line terminator",
-                            "".to_string(),
-                            0,
-                        ));
                     }
                     '\\' => {
                         state = State::StringLiteralBackslash;
