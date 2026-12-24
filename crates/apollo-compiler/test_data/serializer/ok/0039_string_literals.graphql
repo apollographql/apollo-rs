@@ -24,7 +24,7 @@ type Query {
   f8: Int
   "Trailing empty line to preserve\n"
   f9: Int
-  "Trailing whitespace-only line to preserve\n	"
+  "Trailing whitespace-only line to preserve\n\t"
   f10: Int
   f11(arg: String = "a\nb"): Int
   f12(arg: String = "a \"b\" c"): Int

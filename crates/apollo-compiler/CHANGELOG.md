@@ -4,6 +4,19 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Escape control characters in introspection default values - [DaleSeo], [issue/1208]**
+
+  The compiler now escapes control characters in quoted GraphQL strings,
+  including those in `__InputValue.defaultValue`. For example, it prints
+  a tab as `\t` and DEL as `\u007F`.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1208]: https://github.com/apollographql/apollo-rs/issues/1208
+
 # [2.0.0-beta.5](https://crates.io/crates/apollo-compiler/2.0.0-beta.5) - 2026-12-15
 
 ## Fixes
