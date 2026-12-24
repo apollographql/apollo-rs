@@ -16,6 +16,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Ignore commas during lookahead - [DaleSeo], [issue/1219]**
+
+  The parser now accepts commas before an alias colon (`{a,:b}`), after
+  `...` in a selection, after `extend`, and between a description and its
+  definition.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1219]: https://github.com/apollographql/apollo-rs/issues/1219
+
 # [0.9.0-beta.5](https://crates.io/crates/apollo-parser/0.9.0-beta.5) - 2026-12-15
 
 > Important: 1 breaking change below, indicated by **BREAKING**
