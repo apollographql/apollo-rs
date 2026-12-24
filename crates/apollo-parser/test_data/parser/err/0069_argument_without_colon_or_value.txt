@@ -1,0 +1,63 @@
+- DOCUMENT@0..38
+    - OPERATION_DEFINITION@0..37
+        - SELECTION_SET@0..37
+            - L_CURLY@0..1 "{"
+            - WHITESPACE@1..4 "\n  "
+            - FIELD@4..8
+                - NAME@4..5
+                    - IDENT@4..5 "a"
+                - ARGUMENTS@5..8
+                    - L_PAREN@5..6 "("
+                    - ARGUMENT@6..7
+                        - NAME@6..7
+                            - IDENT@6..7 "x"
+                    - R_PAREN@7..8 ")"
+            - WHITESPACE@8..11 "\n  "
+            - FIELD@11..20
+                - NAME@11..12
+                    - IDENT@11..12 "b"
+                - ARGUMENTS@12..20
+                    - L_PAREN@12..13 "("
+                    - ARGUMENT@13..17
+                        - NAME@13..14
+                            - IDENT@13..14 "x"
+                        - COLON@14..15 ":"
+                        - WHITESPACE@15..16 " "
+                        - INT_VALUE@16..17
+                            - INT@16..17 "1"
+                    - WHITESPACE@17..18 " "
+                    - ARGUMENT@18..19
+                        - NAME@18..19
+                            - IDENT@18..19 "k"
+                    - R_PAREN@19..20 ")"
+            - WHITESPACE@20..23 "\n  "
+            - FIELD@23..35
+                - NAME@23..24
+                    - IDENT@23..24 "c"
+                - WHITESPACE@24..25 " "
+                - DIRECTIVES@25..35
+                    - DIRECTIVE@25..35
+                        - AT@25..26 "@"
+                        - NAME@26..27
+                            - IDENT@26..27 "d"
+                        - ARGUMENTS@27..35
+                            - L_PAREN@27..28 "("
+                            - ARGUMENT@28..29
+                                - NAME@28..29
+                                    - IDENT@28..29 "x"
+                            - WHITESPACE@29..30 " "
+                            - ARGUMENT@30..34
+                                - NAME@30..31
+                                    - IDENT@30..31 "y"
+                                - COLON@31..32 ":"
+                                - WHITESPACE@32..33 " "
+                                - INT_VALUE@33..34
+                                    - INT@33..34 "2"
+                            - R_PAREN@34..35 ")"
+            - WHITESPACE@35..36 "\n"
+            - R_CURLY@36..37 "}"
+    - WHITESPACE@37..38 "\n"
+- ERROR@7:8 "expected ':' after argument name" )
+- ERROR@19:20 "expected ':' after argument name" )
+- ERROR@30:31 "expected ':' after argument name" y
+recursion limit: 500, high: 1
