@@ -845,34 +845,31 @@ pub(crate) fn curly_brackets_space_separated<T>(
     state.write("}")
 }
 
-fn serialize_string_value(state: &mut State, is_description: bool, mut str: &str) -> fmt::Result {
+fn serialize_string_value(state: &mut State, is_description: bool, str: &str) -> fmt::Result {
     let contains_newline = str.contains('\n');
     let prefer_block_string = is_description || contains_newline;
     if state.newlines_enabled() && prefer_block_string && can_be_block_string(str) {
         return serialize_block_string(state, contains_newline, str);
     }
     state.write("\"")?;
-    loop {
-        if let Some(i) = str.find(|c| (c < ' ' && c != '\t') || c == '"' || c == '\\') {
-            let (without_escaping, rest) = str.split_at(i);
-            state.write(without_escaping)?;
-            // All characters that need escaping are in the ASCII range,
-            // and so take a single byte in UTF-8.
-            match rest.as_bytes()[0] {
-                b'\x08' => state.write("\\b")?,
-                b'\n' => state.write("\\n")?,
-                b'\x0C' => state.write("\\f")?,
-                b'\r' => state.write("\\r")?,
-                b'"' => state.write("\\\"")?,
-                b'\\' => state.write("\\\\")?,
-                byte => display!(state, "\\u{:04X}", byte)?,
+    let mut start = 0;
+    for (i, c) in str.char_indices() {
+        if c.is_control() || matches!(c, '"' | '\\') {
+            state.write(&str[start..i])?;
+            match c {
+                '\x08' => state.write("\\b")?,
+                '\t' => state.write("\\t")?,
+                '\n' => state.write("\\n")?,
+                '\x0C' => state.write("\\f")?,
+                '\r' => state.write("\\r")?,
+                '"' => state.write("\\\"")?,
+                '\\' => state.write("\\\\")?,
+                _ => display!(state, "\\u{:04X}", c as u32)?,
             }
-            str = &rest[1..]
-        } else {
-            state.write(str)?;
-            break;
+            start = i + c.len_utf8();
         }
     }
+    state.write(&str[start..])?;
     state.write("\"")
 }
 

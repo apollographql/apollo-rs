@@ -154,7 +154,7 @@ fn it_accepts_control_characters_and_roundtrips_strings() {
     let reparsed = ast::Document::parse(&printed, "schema.graphql").unwrap();
     assert_eq!(doc, reparsed);
     assert!(
-        printed.contains(&gql("x@u0001\u{7f}\u{85}y💩")),
+        printed.contains(&gql("x@u0001@u007F@u0085y💩")),
         "{printed}"
     );
 }

@@ -162,6 +162,38 @@ fn test() {
 }
 
 #[test]
+fn introspection_escapes_controls() {
+    let sdl = r#"type Query { f(arg: String = "\t\u007F\u0080\u009F"): Int }"#;
+    let schema = Schema::parse_and_validate(sdl, "schema.graphql").unwrap();
+    let query = r#"{ __type(name: "Query") { fields { args { defaultValue } } } }"#;
+    let document = ExecutableDocument::parse_and_validate(&schema, query, "query.graphql").unwrap();
+    let operation = document.operations.get(None).unwrap();
+    let variables = coerce_variable_values(&schema, operation, &JsonMap::new()).unwrap();
+    let response = introspection::partial_execute(
+        &schema,
+        &schema.implementers_map(),
+        &document,
+        operation,
+        &variables,
+    )
+    .unwrap();
+    assert!(response.errors.is_empty());
+    let data = response.data.unwrap();
+    let printed = data["__type"]["fields"][0]["args"][0]["defaultValue"]
+        .as_str()
+        .unwrap();
+    assert!(!printed.contains(char::is_control), "{printed:?}");
+
+    let sdl = format!("input I {{ value: String = {printed} }}");
+    let parsed = Schema::parse(sdl, "default.graphql").unwrap();
+    let field = &parsed.get_input_object("I").unwrap().fields["value"];
+    assert_eq!(
+        field.default_value.as_ref().unwrap().as_str(),
+        Some("\t\u{7f}\u{80}\u{9f}")
+    );
+}
+
+#[test]
 fn directive_on_directive_definition() {
     let schema = r#"
         type Query {
