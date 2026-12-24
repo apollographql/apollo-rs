@@ -14,6 +14,7 @@ use std::mem::size_of;
 use std::mem::ManuallyDrop;
 use std::ops::Range;
 use std::ptr::NonNull;
+use std::str::FromStr;
 use std::sync::Arc;
 
 /// Create a [`Name`] from a string literal or identifier, checked for validity at compile time.
@@ -489,6 +490,14 @@ impl<'de> serde::Deserialize<'de> for Name {
             }
         }
         deserializer.deserialize_str(Visitor)
+    }
+}
+
+impl FromStr for Name {
+    type Err = InvalidNameError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::new(value)
     }
 }
 
