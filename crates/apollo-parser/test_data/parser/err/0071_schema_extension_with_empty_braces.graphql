@@ -1,0 +1,2 @@
+extend schema @d {}
+scalar S

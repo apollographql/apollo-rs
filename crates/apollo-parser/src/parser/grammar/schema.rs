@@ -65,32 +65,26 @@ pub(crate) fn schema_definition(p: &mut Parser) {
 /// See: https://spec.graphql.org/September2026/#SchemaExtension
 ///
 /// *SchemaExtension*:
-///     **extend** **schema** Directives[Const]? **{** RootOperationTypeDefinition* **}**
+///     **extend** **schema** Directives[Const]? **{** RootOperationTypeDefinition+ **}**
 ///     **extend** **schema** Directives[Const]
 pub(crate) fn schema_extension(p: &mut Parser) {
     let _g = p.start_node(SyntaxKind::SCHEMA_EXTENSION);
     p.bump(SyntaxKind::extend_KW);
     p.bump(SyntaxKind::schema_KW);
 
-    let mut meets_requirements = false;
-
-    if let Some(T![@]) = p.peek() {
-        meets_requirements = true;
+    let has_directives = p.at(T![@]);
+    if has_directives {
         directive::directives(p, Constness::Const);
     }
 
     if let Some(T!['{']) = p.peek() {
         p.bump(S!['{']);
-
-        p.peek_while_kind(TokenKind::Name, |p| {
-            meets_requirements = true;
-            root_operation_type_definition(p);
-        });
-
+        if p.at(T!['}']) {
+            p.err("expected Root Operation Type Definition");
+        }
+        p.peek_while_kind(TokenKind::Name, root_operation_type_definition);
         p.expect(T!['}'], S!['}']);
-    }
-
-    if !meets_requirements {
+    } else if !has_directives {
         p.err("expected directives or Root Operation Type Definition");
     }
 }
