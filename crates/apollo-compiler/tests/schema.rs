@@ -241,6 +241,35 @@ fn test_default_root_op_name_ignored_with_explicit_schema_def() {
 }
 
 #[test]
+fn implicit_root_requires_an_object() {
+    let types = "type Query { a: Int } interface Mutation { a: Int }";
+    let explicit = format!("schema {{ query: Query }} {types}");
+    let schema = Schema::parse_and_validate(explicit, "explicit.graphql").unwrap();
+    Schema::parse_and_validate(schema.to_string(), "serialized.graphql").unwrap();
+
+    let errors = Schema::parse_and_validate(types, "implicit.graphql")
+        .unwrap_err()
+        .errors
+        .to_string();
+    assert!(errors.contains("this is an interface type"), "{errors}");
+}
+
+#[test]
+fn reports_all_invalid_implicit_roots() {
+    let errors = Schema::parse_and_validate("scalar Query\nscalar Subscription", "schema.graphql")
+        .unwrap_err()
+        .errors
+        .to_string();
+    assert_eq!(
+        errors
+            .matches("Root operation type must be an object type.")
+            .count(),
+        2,
+        "{errors}"
+    );
+}
+
+#[test]
 fn handles_implicit_root_types() {
     let sdl = r#"
 extend type Query {
