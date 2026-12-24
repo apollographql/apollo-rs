@@ -16,6 +16,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Reject line breaks at the start of quoted strings - [DaleSeo], [issue/1220]**
+
+  The lexer now rejects a raw line feed or carriage return immediately after
+  the opening quote, just as it does later in the string. Escaped `\n` and
+  `\r` and line breaks in block strings remain valid.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1220]: https://github.com/apollographql/apollo-rs/issues/1220
+
 # [0.9.0-beta.5](https://crates.io/crates/apollo-parser/0.9.0-beta.5) - 2026-12-15
 
 > Important: 1 breaking change below, indicated by **BREAKING**

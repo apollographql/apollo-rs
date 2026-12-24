@@ -1,0 +1,6 @@
+ERROR@0:3 "unexpected line terminator" "
+"
+WHITESPACE@3:4 "\n"
+ERROR@4:7 "unexpected line terminator" ""
+WHITESPACE@7:8 "\n"
+EOF@8:8
