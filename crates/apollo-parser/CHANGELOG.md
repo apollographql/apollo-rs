@@ -16,6 +16,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Report missing root operation type names - [DaleSeo], [issue/829]**
+
+  The parser now reports a syntax error when a schema definition or extension
+  omits the type name after the colon, as in `schema { query: }`.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/829]: https://github.com/apollographql/apollo-rs/issues/829
+
 # [0.9.0-beta.5](https://crates.io/crates/apollo-parser/0.9.0-beta.5) - 2026-12-15
 
 > Important: 1 breaking change below, indicated by **BREAKING**

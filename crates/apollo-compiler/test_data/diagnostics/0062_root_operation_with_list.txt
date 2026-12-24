@@ -6,6 +6,13 @@ Error: missing query root operation type in schema definition
    │ │                       
    │ ╰─────────────────────── `query` root operation type must be defined here
 ───╯
+Error: syntax error: expected a root operation type name
+   ╭─[ 0062_root_operation_with_list.graphql:2:10 ]
+   │
+ 2 │   query: [Object]
+   │          ┬  
+   │          ╰── expected a root operation type name
+───╯
 Error: syntax error: expected R_CURLY, got [
    ╭─[ 0062_root_operation_with_list.graphql:2:10 ]
    │

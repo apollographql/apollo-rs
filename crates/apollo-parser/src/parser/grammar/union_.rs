@@ -82,11 +82,7 @@ pub(crate) fn union_member_types(p: &mut Parser) {
     p.bump(S![=]);
 
     p.parse_separated_list(T![|], S![|], |p| {
-        if let Some(TokenKind::Name) = p.peek() {
-            ty::named_type(p);
-        } else {
-            p.err("expected Union Member Type");
-        }
+        ty::named_type(p, "expected Union Member Type");
     });
 }
 
