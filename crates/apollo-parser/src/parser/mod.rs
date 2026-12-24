@@ -573,7 +573,12 @@ impl<'input> Parser<'input> {
             .map(Result::Ok)
             .chain(self.lexer.clone())
             .filter_map(Result::ok)
-            .filter(|token| !matches!(token.kind(), TokenKind::Whitespace | TokenKind::Comment))
+            .filter(|token| {
+                !matches!(
+                    token.kind(),
+                    TokenKind::Comment | TokenKind::Whitespace | TokenKind::Comma
+                )
+            })
             .nth(n - 1)
     }
 
