@@ -1,3 +1,4 @@
+use apollo_compiler::name;
 use apollo_compiler::Name;
 
 /// cargo +nightly miri test --test main -- name::smoke_test
@@ -22,4 +23,10 @@ fn collections_find_name_keys_by_str() {
     let mut set = apollo_compiler::collections::HashSet::default();
     set.insert(Name::new("getName").unwrap());
     assert!(set.contains("getName"));
+}
+
+#[test]
+fn parses_from_str() {
+    assert_eq!("getName".parse::<Name>().unwrap(), name!("getName"));
+    assert!("get-name".parse::<Name>().is_err());
 }

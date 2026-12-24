@@ -4,6 +4,17 @@ All notable changes to `apollo-compiler` will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Features
+
+- **Implement `FromStr` for `Name` - [DaleSeo], [pull/1231]**
+
+  A `Name` can now be created with `"Query".parse::<Name>()`.
+
+[DaleSeo]: https://github.com/DaleSeo
+[pull/1231]: https://github.com/apollographql/apollo-rs/pull/1231
+
 # [2.0.0-beta.5](https://crates.io/crates/apollo-compiler/2.0.0-beta.5) - 2026-12-15
 
 ## Fixes
