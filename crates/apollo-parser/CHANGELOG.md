@@ -16,6 +16,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Reject input object fields without a colon or value - [DaleSeo], [issue/1217]**
+
+  The parser now reports a syntax error for a bare field name in an input
+  object, such as `{k}`. Both `{}` and `{k: 1}` remain valid.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1217]: https://github.com/apollographql/apollo-rs/issues/1217
+
 # [0.9.0-beta.5](https://crates.io/crates/apollo-parser/0.9.0-beta.5) - 2026-12-15
 
 > Important: 1 breaking change below, indicated by **BREAKING**
