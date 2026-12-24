@@ -16,6 +16,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## Maintenance
 
 ## Documentation -->
+# [x.x.x] (unreleased) - 2026-mm-dd
+
+## Fixes
+
+- **Reject arguments with only a name - [DaleSeo], [issue/1216]**
+
+  The parser previously accepted `{ a(x) }` without a colon or value after
+  `x`. It now reports a syntax error for such arguments on fields and
+  directives.
+
+[DaleSeo]: https://github.com/DaleSeo
+[issue/1216]: https://github.com/apollographql/apollo-rs/issues/1216
+
 # [0.9.0-beta.5](https://crates.io/crates/apollo-parser/0.9.0-beta.5) - 2026-12-15
 
 > Important: 1 breaking change below, indicated by **BREAKING**
